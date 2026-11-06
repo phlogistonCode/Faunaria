@@ -165,10 +165,10 @@ namespace Faunaria.Core
             new MetaNodeDef { Key = MetaState.HybridMergeUp, Title = "Гибридные слияния", Description = "Смешанные яйца сильнее: +1 к mergeCount за уровень", Line = "synth", MaxLevel = 3, CostPerLevel = 2 },
             new MetaNodeDef { Key = MetaState.ThresholdMinus, Title = "Ранний порог", Description = "Первый Чаммик появляется на 1 мерж раньше (2 вместо 3)", Line = "synth", MaxLevel = 1, CostPerLevel = 4 },
 
-            new MetaNodeDef { Key = MetaState.UnlockElement2, Title = "Стихия: Родник", Description = "Открывает вторую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 1 },
+            new MetaNodeDef { Key = MetaState.UnlockElement2, Title = "Стихия: Вода", Description = "Открывает вторую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 1 },
             new MetaNodeDef { Key = MetaState.UnlockElement3, Title = "Стихия: Ветер", Description = "Открывает третью стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 2 },
             new MetaNodeDef { Key = MetaState.UnlockElement4, Title = "Стихия: Камень", Description = "Открывает четвёртую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 3 },
-            new MetaNodeDef { Key = MetaState.UnlockElement5, Title = "Стихия: Искра", Description = "Открывает пятую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 4 },
+            new MetaNodeDef { Key = MetaState.UnlockElement5, Title = "Стихия: Молния", Description = "Открывает пятую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 4 },
         };
 
         public static MetaNodeDef Find(string key) => Nodes.FirstOrDefault(n => n.Key == key);

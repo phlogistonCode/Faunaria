@@ -27,7 +27,7 @@ namespace Faunaria.UI
                 if (Event.current != null && Event.current.type == EventType.Repaint)
                 {
                     UIGfx.Label(new Rect(head.x, head.y, head.width, 20f), Spaced("Открыто"), UIStyles.Section, t.Neon);
-                    UIGfx.Label(new Rect(head.x, head.y + 22f, head.width, 38f), discovered.Count + " <size=18><color=#8F9AB0>/ " + total + "</color></size>", UIStyles.DisplayNumber, t.Text);
+                    UIGfx.Label(new Rect(head.x, head.y + 22f, head.width, 38f), discovered.Count + " <size=18><color=#4C5D78>/ " + total + "</color></size>", UIStyles.DisplayNumber, t.Text);
                     UIGfx.Glyph(new Rect(head.xMax - 40f, head.y + 22f, 32f, 32f), new Color(t.Neon.r, t.Neon.g, t.Neon.b, 0.55f), 2);
                 }
 
@@ -92,7 +92,7 @@ namespace Faunaria.UI
                 if (found)
                 {
                     var sp = gc.Progress.SpeciesOf(species.Id);
-                    GUILayout.Label("<b>Уровень " + sp.Level + "</b>   <color=#8F9AB0>" + sp.Exp + " / " + sp.Level + " опыта</color>", UIStyles.Caption);
+                    GUILayout.Label("<b>Уровень " + sp.Level + "</b>   <color=#4C5D78>" + sp.Exp + " / " + sp.Level + " опыта</color>", UIStyles.Caption);
                     GUILayout.Space(2f);
                     GUILayout.Label(species.Description, UIStyles.Caption);
                     GUILayout.Label("<i>" + species.Mystery + "</i>", UIStyles.Caption);
@@ -120,10 +120,10 @@ namespace Faunaria.UI
             switch (e)
             {
                 case Element.Flame: return "Пламя";
-                case Element.Spring: return "Родник";
+                case Element.Spring: return "Вода";
                 case Element.Wind: return "Ветер";
                 case Element.Stone: return "Камень";
-                case Element.Spark: return "Искра";
+                case Element.Spark: return "Молния";
                 default: return e.ToString();
             }
         }

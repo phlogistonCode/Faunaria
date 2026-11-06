@@ -175,7 +175,7 @@ namespace Faunaria.UI
 
             if (Event.current != null && Event.current.type == EventType.Repaint)
             {
-                UIGfx.Panel(new Rect(0, 0, Screen.width, Screen.height), new Color(0.01f, 0.015f, 0.03f, 0.68f), 0f);
+                UIGfx.Panel(new Rect(0, 0, Screen.width, Screen.height), new Color(0.08f, 0.11f, 0.18f, 0.22f), 0f);
                 UIGfx.Glass(rect, t.Card, Tokens.RadiusCard, t.StrokeStrong, t.Back, true);
                 UIGfx.Label(new Rect(rect.x + 26f, rect.y + 22f, rect.width - 52f, 22f), SpacedText("Сводка сессии"), UIStyles.Section, t.Neon);
             }

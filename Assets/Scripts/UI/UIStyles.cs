@@ -13,25 +13,25 @@ namespace Faunaria.UI
         public static readonly Color BackgroundMid = new Color(0.058f, 0.074f, 0.108f, 1f);
         public static readonly Color Surface = new Color(0.071f, 0.090f, 0.129f, 0.98f);
         public static readonly Color SurfaceLight = new Color(0.098f, 0.122f, 0.170f, 1f);
-        public static readonly Color TextPrimary = new Color(0.925f, 0.945f, 0.975f, 1f);
-        public static readonly Color TextSecondary = new Color(0.600f, 0.655f, 0.735f, 1f);
-        public static readonly Color Border = new Color(0.235f, 0.290f, 0.380f, 0.45f);
-        public static readonly Color AccentGold = new Color(0.960f, 0.760f, 0.360f, 1f);
-        public static readonly Color AccentCool = new Color(0.300f, 0.760f, 0.880f, 1f);
-        public static readonly Color AccentWarm = new Color(0.940f, 0.420f, 0.420f, 1f);
-        public static readonly Color AccentSuccess = new Color(0.360f, 0.850f, 0.660f, 1f);
+        public static readonly Color TextPrimary = new Color(0.105f, 0.135f, 0.205f, 1f);
+        public static readonly Color TextSecondary = new Color(0.285f, 0.345f, 0.455f, 1f);
+        public static readonly Color Border = new Color(0.670f, 0.725f, 0.820f, 0.72f);
+        public static readonly Color AccentGold = new Color(0.825f, 0.565f, 0.145f, 1f);
+        public static readonly Color AccentCool = new Color(0.075f, 0.520f, 0.665f, 1f);
+        public static readonly Color AccentWarm = new Color(0.785f, 0.220f, 0.225f, 1f);
+        public static readonly Color AccentSuccess = new Color(0.075f, 0.545f, 0.335f, 1f);
 
-        public static readonly Color RarityCommon = new Color(0.55f, 0.58f, 0.62f, 1f);
-        public static readonly Color RarityUncommon = new Color(0.32f, 0.78f, 0.68f, 1f);
-        public static readonly Color RarityRare = new Color(0.30f, 0.62f, 0.90f, 1f);
-        public static readonly Color RarityEpic = new Color(0.64f, 0.42f, 0.88f, 1f);
-        public static readonly Color RarityLegendary = new Color(0.95f, 0.70f, 0.28f, 1f);
+        public static readonly Color RarityCommon = new Color(0.32f, 0.38f, 0.48f, 1f);
+        public static readonly Color RarityUncommon = new Color(0.08f, 0.52f, 0.36f, 1f);
+        public static readonly Color RarityRare = new Color(0.16f, 0.43f, 0.72f, 1f);
+        public static readonly Color RarityEpic = new Color(0.46f, 0.27f, 0.72f, 1f);
+        public static readonly Color RarityLegendary = new Color(0.72f, 0.43f, 0.08f, 1f);
 
-        public static readonly Color ElementFlame = new Color(0.92f, 0.34f, 0.22f, 1f);
-        public static readonly Color ElementSpring = new Color(0.28f, 0.70f, 0.72f, 1f);
-        public static readonly Color ElementWind = new Color(0.48f, 0.72f, 0.42f, 1f);
-        public static readonly Color ElementStone = new Color(0.56f, 0.50f, 0.44f, 1f);
-        public static readonly Color ElementSpark = new Color(0.92f, 0.73f, 0.28f, 1f);
+        public static readonly Color ElementFlame = new Color(0.78f, 0.24f, 0.13f, 1f);
+        public static readonly Color ElementSpring = new Color(0.05f, 0.48f, 0.57f, 1f);
+        public static readonly Color ElementWind = new Color(0.19f, 0.50f, 0.25f, 1f);
+        public static readonly Color ElementStone = new Color(0.37f, 0.32f, 0.28f, 1f);
+        public static readonly Color ElementSpark = new Color(0.72f, 0.43f, 0.08f, 1f);
 
         public const float CornerRadius = 26f;
         public const float BorderWidth = 1f;
@@ -272,7 +272,7 @@ namespace Faunaria.UI
                 _skin.textField = Card;
                 _skin.textArea = Card;
                 _scroll = new GUIStyle();
-                Paint(_scroll, RoundedTexture(new Color(0.04f, 0.05f, 0.07f, 0.35f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.04f, 0.05f, 0.07f, 0.35f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
+                Paint(_scroll, RoundedTexture(new Color(0.22f, 0.28f, 0.38f, 0.16f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.22f, 0.28f, 0.38f, 0.16f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
                 _scroll.fixedWidth = 8;
                 _thumb = new GUIStyle();
                 Paint(_thumb, RoundedTexture(new Color(0.30f, 0.62f, 0.72f, 0.85f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.40f, 0.78f, 0.88f, 0.95f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
@@ -336,7 +336,7 @@ namespace Faunaria.UI
         {
             progress = Mathf.Clamp01(progress);
             float radius = rect.height * 0.5f;
-            UIGfx.Panel(rect, new Color(0.055f, 0.070f, 0.095f, 1f), radius);
+            UIGfx.Panel(rect, new Color(0.835f, 0.865f, 0.915f, 1f), radius);
             if (progress <= 0.001f) return;
             float inset = Mathf.Clamp(rect.height * 0.16f, 2f, 4f);
             var inner = new Rect(rect.x + inset, rect.y + inset, Mathf.Max(0f, rect.width - inset * 2f), Mathf.Max(0f, rect.height - inset * 2f));
@@ -407,7 +407,7 @@ namespace Faunaria.UI
             float glow = enabled ? Mathf.Max(pulse * 0.35f, hover ? 0.12f : 0f) : 0f;
             UIGfx.Panel(new Rect(rect.x - 3f, rect.y - 3f, rect.width + 6f, rect.height + 6f),
                 new Color(theme.Accent.r, theme.Accent.g, theme.Accent.b, 0.10f + glow), radius + 3f);
-            UIGfx.Panel(rect, enabled ? (hover ? Color.Lerp(theme.Accent, Color.white, 0.08f) : theme.Accent) : new Color(0.18f, 0.20f, 0.24f, 1f), radius);
+            UIGfx.Panel(rect, enabled ? (hover ? Color.Lerp(theme.Accent, Color.white, 0.08f) : theme.Accent) : theme.Sunken, radius, theme.Stroke, 1f);
             UIGfx.TopGlow(new Rect(rect.x + 2f, rect.y + 1f, rect.width - 4f, rect.height * 0.45f), new Color(1f, 1f, 1f, 0.16f), rect.height * 0.45f, radius);
 
             var style = ControlLabel;
@@ -428,7 +428,7 @@ namespace Faunaria.UI
         public static bool SoftButton(Rect rect, string text, UITheme theme, bool enabled = true, float radius = Tokens.RadiusInner, int fontSize = Tokens.FontTitle)
         {
             bool hover = enabled && IsHovered(rect);
-            UIGfx.Panel(rect, hover ? theme.CardRaised : new Color(0.10f, 0.12f, 0.16f, hover ? 0.98f : 0.92f), radius, theme.Stroke, 1f);
+            UIGfx.Panel(rect, hover ? theme.CardRaised : theme.Sunken, radius, theme.Stroke, 1f);
 
             var style = ControlLabel;
             var saved = style.normal.textColor;

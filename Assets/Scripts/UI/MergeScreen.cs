@@ -27,8 +27,8 @@ namespace Faunaria.UI
 
         static readonly Dictionary<Element, string> ElementNames = new Dictionary<Element, string>
         {
-            { Element.Flame, "Пламя" }, { Element.Spring, "Родник" }, { Element.Wind, "Ветер" },
-            { Element.Stone, "Камень" }, { Element.Spark, "Искра" },
+            { Element.Flame, "Пламя" }, { Element.Spring, "Вода" }, { Element.Wind, "Ветер" },
+            { Element.Stone, "Камень" }, { Element.Spark, "Молния" },
         };
 
         protected override UITheme Theme => UITheme.Merge;
@@ -124,7 +124,7 @@ namespace Faunaria.UI
                         new Color(dropColor.r, dropColor.g, dropColor.b, hover ? 0.70f : 0.40f), 1f);
                     UIGfx.Glyph(new Rect(rect.x + 13f, rect.center.y - 7f, 14f, 14f), dropColor, kv.Key.IsHybrid ? 2 : 0);
                     UIGfx.Label(new Rect(rect.x + 33f, rect.y, rect.width - 40f, rect.height),
-                        "<b>" + title + "</b>  <color=#8F9AB0>" + count + "</color>", UIStyles.Caption, t.Text, TextAnchor.MiddleLeft);
+                        "<b>" + title + "</b>  <color=#4C5D78>" + count + "</color>", UIStyles.Caption, t.Text, TextAnchor.MiddleLeft);
                 }
 
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none))

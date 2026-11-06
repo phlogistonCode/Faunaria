@@ -8,7 +8,7 @@ namespace Faunaria.UI
 {
     public class TreeScreen : ScreenBase
     {
-        public override string Title => "Законы";
+        public override string Title => "Перерождение";
         public override int IconKind => 1;
 
         bool _confirmReset;
@@ -30,7 +30,7 @@ namespace Faunaria.UI
         };
 
         protected override UITheme Theme => UITheme.Laws;
-        protected override string Subtitle => "Мета · Законы";
+        protected override string Subtitle => "Мета · Перерождение";
         protected override string Hint => "Сброс даёт очки — вложите их в постоянные бонусы";
 
         float HalfButton => (Layout.ColumnWidth - 36f - Tokens.Space2) * 0.5f;
