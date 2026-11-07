@@ -168,23 +168,12 @@ namespace Faunaria.Core
             OnStateChanged?.Invoke();
         }
 
-        /// <summary>Слияние соседних одинаковых. Возвращает true, если что-то произошло.</summary>
+        /// <summary>Слияние / смешение двух узлов по лестнице тиров 1–11. Возвращает true, если что-то произошло.</summary>
         public bool Merge(int fromX, int fromY, int toX, int toY)
         {
             var merged = _mergeLogic.Merge(Progress.Merge, fromX, fromY, toX, toY);
             if (merged == null) return false;
-            HandleMergedNode(merged, toX, toY);
-            Save();
-            OnStateChanged?.Invoke();
-            return true;
-        }
-
-        /// <summary>Смешение яиц разных стихий одного уровня.</summary>
-        public bool MixEggs(int ax, int ay, int bx, int by)
-        {
-            var mixed = _mergeLogic.MixEggs(Progress.Merge, ax, ay, bx, by);
-            if (mixed == null) return false;
-            HandleMergedNode(mixed, bx, by);
+            if (PendingBirthSpeciesId == null) HandleMergedNode(merged, toX, toY);
             Save();
             OnStateChanged?.Invoke();
             return true;
@@ -192,30 +181,57 @@ namespace Faunaria.Core
 
         void HandleMergedNode(MergeNode node, int x, int y)
         {
-            if (node.IsChammik)
+            if (!node.IsChammik) return;
+
+            // Вид жёстко привязан к комбинации стихий и тиру лестницы:
+            // ротации по каталогу нет — Чаммик 3 тира Пламени всегда даёт вид Пламени тира 3.
+            string speciesId = BirthLogic.ResolveSpecies(node);
+            if (speciesId == null) return;
+
+            // Чаммик 11 тира — максимальный: сразу в коллекцию и исчезает с поля,
+            // окно рождения не показываем (по брифу дальше он не соединяется).
+            if (node.Tier >= MergeRules.MaxTier)
             {
-                string speciesId = ChammikCatalog.SpeciesId(node.Resource, node.ChammikLevel);
                 if (!Progress.DiscoveredChammikIds.Contains(speciesId))
                 {
                     Progress.DiscoveredChammikIds.Add(speciesId);
                     Progress.SpeciesOf(speciesId);
-                    PendingBirthSpeciesId = speciesId;
-                    PendingBirthNode = node;
-                    PendingBirthX = x; PendingBirthY = y;
                     SessionChammiks++;
                     OnChammikBorn?.Invoke(speciesId);
                 }
                 else
                 {
-                    // Дубликат = опыт виду.
-                    var sp = Progress.SpeciesOf(speciesId);
-                    sp.Exp += MergeRules.DuplicateExpForMerge(node.ChammikLevel);
-                    while (sp.Exp >= sp.Level && sp.Level < MergeRules.MaxSpeciesLevel)
+                    var maxSp = Progress.SpeciesOf(speciesId);
+                    maxSp.Exp += MergeRules.DuplicateExpForTier(node.Tier);
+                    while (maxSp.Exp >= maxSp.Level && maxSp.Level < MergeRules.MaxSpeciesLevel)
                     {
-                        sp.Exp -= sp.Level;
-                        sp.Level++;
+                        maxSp.Exp -= maxSp.Level;
+                        maxSp.Level++;
                     }
                 }
+                Progress.Merge.SetCell(x, y, null);
+                return;
+            }
+
+            if (!Progress.DiscoveredChammikIds.Contains(speciesId))
+            {
+                Progress.DiscoveredChammikIds.Add(speciesId);
+                Progress.SpeciesOf(speciesId);
+                PendingBirthSpeciesId = speciesId;
+                PendingBirthNode = node;
+                PendingBirthX = x; PendingBirthY = y;
+                SessionChammiks++;
+                OnChammikBorn?.Invoke(speciesId);
+                return;
+            }
+
+            // Повтор вида: дубликат = опыт виду, Чаммик остаётся на поле.
+            var sp = Progress.SpeciesOf(speciesId);
+            sp.Exp += MergeRules.DuplicateExpForTier(node.Tier);
+            while (sp.Exp >= sp.Level && sp.Level < MergeRules.MaxSpeciesLevel)
+            {
+                sp.Exp -= sp.Level;
+                sp.Level++;
             }
         }
 
@@ -229,6 +245,16 @@ namespace Faunaria.Core
                 Progress.Merge.SetCell(PendingBirthX, PendingBirthY, null);
             }
             // Continue: Чаммик остаётся на поле для следующих слияний.
+            PendingBirthSpeciesId = null;
+            PendingBirthNode = null;
+            Save();
+            OnStateChanged?.Invoke();
+        }
+
+        /// <summary>Снять зависшее окно рождения (например, после обновления каталога).</summary>
+        public void CancelBirth()
+        {
+            if (PendingBirthSpeciesId == null) return;
             PendingBirthSpeciesId = null;
             PendingBirthNode = null;
             Save();
@@ -379,7 +405,11 @@ namespace Faunaria.Core
                 {
                     string json = PlayerPrefs.GetString(SaveKey);
                     var wrapper = JsonUtility.FromJson<ProgressWrapper>(json);
-                    if (wrapper != null && wrapper.progress != null) Progress = wrapper.progress;
+                    if (wrapper != null && wrapper.progress != null)
+                    {
+                        Progress = wrapper.progress;
+                        SaveMigration.Migrate(Progress);
+                    }
                 }
                 catch { /* повреждённый сейв — начинаем заново */ }
             }

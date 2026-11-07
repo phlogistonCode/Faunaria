@@ -39,6 +39,14 @@ namespace Faunaria.Core
         public void SetScale(Element e, int v) => Scales[e] = v;
     }
 
+    /// <summary>Счётчик слияний одной комбинации стихий (JsonUtility не сериализует Dictionary).</summary>
+    [Serializable]
+    public class MergeCounter
+    {
+        public string Key;
+        public int Count;
+    }
+
     /// <summary>Состояние мерж-поля. Cells: список пар (x,y,node) для обхода бага JsonUtility с null в массивах.</summary>
     [Serializable]
     public class MergeState
@@ -46,8 +54,33 @@ namespace Faunaria.Core
         public int Width = 4;
         public int Height = 4;
         public List<MergeNode> CellsList = new List<MergeNode>();
+        /// <summary>Всего слияний (статистика и очки сброса).</summary>
         public int TotalMerges;
-        public HashSet<string> CompletedThresholds = new HashSet<string>();
+        /// <summary>Счётчики слияний по комбинациям стихий. JsonUtility не сериализует Dictionary.</summary>
+        public List<MergeCounter> MergeCounters = new List<MergeCounter>();
+
+        static string CounterKey(DropKey resource) =>
+            resource.IsHybrid ? "h:" + resource.Hybrid : "p:" + resource.Element;
+
+        /// <summary>Сколько слияний сделано именно для этой комбинации.</summary>
+        public int MergesOf(DropKey resource)
+        {
+            if (MergeCounters == null) MergeCounters = new List<MergeCounter>();
+            string key = CounterKey(resource);
+            foreach (var c in MergeCounters) if (c.Key == key) return c.Count;
+            return 0;
+        }
+
+        /// <summary>Учесть одно слияние комбинации и вернуть новый счётчик.</summary>
+        public int AddMerge(DropKey resource)
+        {
+            if (MergeCounters == null) MergeCounters = new List<MergeCounter>();
+            string key = CounterKey(resource);
+            foreach (var c in MergeCounters)
+                if (c.Key == key) { c.Count++; return c.Count; }
+            MergeCounters.Add(new MergeCounter { Key = key, Count = 1 });
+            return 1;
+        }
 
         [NonSerialized] private MergeNode[] _cells;
 
@@ -162,8 +195,8 @@ namespace Faunaria.Core
             new MetaNodeDef { Key = MetaState.AutoTap, Title = "Смотритель", Description = "Автотап: +1 тап в секунду за уровень", Line = "passive", MaxLevel = 3, CostPerLevel = 3 },
 
             new MetaNodeDef { Key = MetaState.FieldSize, Title = "Размер поля", Description = "Мерж-поле 4x4 -> 5x5 -> 6x6", Line = "synth", MaxLevel = 2, CostPerLevel = 3 },
-            new MetaNodeDef { Key = MetaState.HybridMergeUp, Title = "Гибридные слияния", Description = "Смешанные яйца сильнее: +1 к mergeCount за уровень", Line = "synth", MaxLevel = 3, CostPerLevel = 2 },
-            new MetaNodeDef { Key = MetaState.ThresholdMinus, Title = "Ранний порог", Description = "Первый Чаммик появляется на 1 мерж раньше (2 вместо 3)", Line = "synth", MaxLevel = 1, CostPerLevel = 4 },
+            new MetaNodeDef { Key = MetaState.HybridMergeUp, Title = "Гибридные слияния", Description = "+1 к счётчику слияний при смешивании Чаммиков (баланс позже)", Line = "synth", MaxLevel = 3, CostPerLevel = 2 },
+            new MetaNodeDef { Key = MetaState.ThresholdMinus, Title = "Ранний порог", Description = "Баланс перка будет настроен позже", Line = "synth", MaxLevel = 1, CostPerLevel = 4 },
 
             new MetaNodeDef { Key = MetaState.UnlockElement2, Title = "Стихия: Вода", Description = "Открывает вторую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 1 },
             new MetaNodeDef { Key = MetaState.UnlockElement3, Title = "Стихия: Ветер", Description = "Открывает третью стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 2 },
@@ -306,34 +339,79 @@ namespace Faunaria.Core
         }
     }
 
-    /// <summary>Мерж-логика: 2 одинаковых = следующий уровень; яйца и Чаммики; пороги 3/5/8/10.</summary>
+    /// <summary>
+    /// Лестница тиров мержа (1..11). Тир результата жёстко задаёт тип узла:
+    /// 1–2 капли, 3/5/7/9/11 Чаммики, 4/6/8/10 яйца. Каждый Чаммик —
+    /// рождение вида, привязанного к комбинации стихий и тиру; вид не ротируется
+    /// по каталогу. Чаммик 11 тира — Легендарный предел: дальше не соединяется
+    /// и сразу уходит в коллекцию. Разные чистые Чаммики одного тира
+    /// смешиваются в гибридное яйцо (10 пар стихий).
+    /// </summary>
+    public static class BirthLogic
+    {
+        /// <summary>Нечётные тиры 3..11 — Чаммики.</summary>
+        public static bool IsChammikTier(int tier) => tier >= 3 && (tier & 1) == 1;
+
+        /// <summary>Чётные тиры 4..10 — яйца.</summary>
+        public static bool IsEggTier(int tier) => tier >= 4 && (tier & 1) == 0;
+
+        /// <summary>Узел нужного типа для тира лестницы.</summary>
+        public static MergeNode NodeForTier(DropKey resource, int tier, int mergeCount)
+        {
+            if (IsChammikTier(tier)) return MergeNode.Chammik(resource, tier, mergeCount, tier);
+            if (IsEggTier(tier)) return MergeNode.Egg(resource, tier, mergeCount, tier);
+            return new MergeNode(resource, tier, mergeCount);
+        }
+
+        /// <summary>Совместимость двух узлов для обычного слияния (общая для логики и UI).</summary>
+        public static bool CanMerge(MergeNode a, MergeNode b)
+        {
+            if (a == null || b == null) return false;
+            if (a.Tier != b.Tier) return false;
+            if (a.IsEgg != b.IsEgg || a.IsChammik != b.IsChammik) return false;
+            if (a.IsEgg && a.EggLevel != b.EggLevel) return false;
+            if (a.IsChammik && a.ChammikLevel != b.ChammikLevel) return false;
+            if (a.IsChammik && a.Tier >= MergeRules.MaxTier) return false; // 11 тир — предел
+            return true;
+        }
+
+        /// <summary>Смешение: разные чистые Чаммики одного тира дают гибридное яйцо.</summary>
+        public static bool CanMix(MergeNode a, MergeNode b)
+        {
+            if (!CanMerge(a, b)) return false;
+            if (!a.IsChammik || !b.IsChammik) return false;
+            if (a.Resource.Equals(b.Resource)) return false;
+            if (a.Resource.IsHybrid || b.Resource.IsHybrid) return false;
+            return true;
+        }
+
+        /// <summary>Вид строго определяется комбинацией и тиром; ротации по каталогу нет.</summary>
+        public static string ResolveSpecies(MergeNode node)
+        {
+            if (node == null || !node.IsChammik) return null;
+            string speciesId = ChammikCatalog.SpeciesId(node.Resource, node.Tier);
+            return ChammikCatalog.ById(speciesId) != null ? speciesId : null;
+        }
+    }
+
+    /// <summary>Мерж-логика: 2 одинаковых узла = следующий тир лестницы 1..11.</summary>
     public class MergeLogic
     {
-        readonly System.Random _random;
         readonly Dictionary<string, int> _metaNodes;
 
         public MergeLogic(System.Random random = null, Dictionary<string, int> metaNodes = null)
         {
-            _random = random ?? new System.Random();
             _metaNodes = metaNodes ?? new Dictionary<string, int>();
         }
 
         int MetaLevel(string key) => _metaNodes.TryGetValue(key, out var v) ? v : 0;
 
-        /// <summary>Порог рождения с учётом мета-перка «Ранний порог».</summary>
-        public int[] EffectiveThresholds()
-        {
-            var t = MergeRules.CreatureThresholds;
-            if (MetaLevel(MetaState.ThresholdMinus) > 0)
-                return new[] { Math.Max(1, t[0] - 1), t[1], t[2], t[3] };
-            return t;
-        }
-
         /// <summary>
-        /// Современное merge-правило: два одинаковых соседних элемента одного
-        /// уровня превращаются в один элемент следующего уровня (A+A=B, B+B=C).
-        /// Ресурс, уровень и тип узла должны совпадать. Разные уровни никогда
-        /// не объединяются, даже если относятся к одной стихии.
+        /// Два узла одного тира и типа превращаются в узел тира +1. Тип
+        /// результата задаётся лестницей: 1–2 капли, 3/5/7/9/11 Чаммики,
+        /// 4/6/8/10 яйца. Разные чистые Чаммики одного тира дают гибридное
+        /// яйцо (смешение стихий); прочие разные комбинации не мержатся.
+        /// Чаммик 11 тира — предел, дальше не соединяется.
         /// </summary>
         public MergeNode Merge(MergeState state, int fromX, int fromY, int toX, int toY)
         {
@@ -344,59 +422,23 @@ namespace Faunaria.Core
             var to = state.Cell(toX, toY);
             if (from == null || to == null) return null;
             if (fromX == toX && fromY == toY) return null;
-            if (!from.Resource.Equals(to.Resource)) return null;
-            if (from.Tier != to.Tier) return null;
-            if (from.IsEgg != to.IsEgg || from.IsChammik != to.IsChammik) return null;
-            if (from.IsEgg && from.EggLevel != to.EggLevel) return null;
-            if (from.IsChammik && from.ChammikLevel != to.ChammikLevel) return null;
+
+            bool mixed = !from.Resource.Equals(to.Resource);
+            if (!(mixed ? BirthLogic.CanMix(from, to) : BirthLogic.CanMerge(from, to))) return null;
 
             int nextTier = from.Tier + 1;
-            int mergedCount = Math.Max(from.MergeCount, to.MergeCount) + 1;
-            MergeNode merged;
+            int mergedCount = Math.Max(from.MergeCount, to.MergeCount) + 1
+                            + (mixed ? MetaLevel(MetaState.HybridMergeUp) : 0);
+            DropKey resource = mixed ? DropKey.Of(from.Resource.Element, to.Resource.Element) : from.Resource;
 
-            // Яйца и Чаммики сохраняют свою сущность, но также поднимаются
-            // по общей цепочке уровней. Это не позволяет случайно смешивать
-            // разные виды/уровни при обычном drag-and-drop.
-            if (from.IsEgg)
-                merged = MergeNode.Egg(from.Resource, nextTier, mergedCount, from.EggLevel);
-            else if (from.IsChammik)
-                merged = MergeNode.Chammik(from.Resource, nextTier, mergedCount, from.ChammikLevel);
-            else
-                merged = new MergeNode(from.Resource, nextTier, mergedCount);
-
+            state.TotalMerges++;
+            var merged = BirthLogic.NodeForTier(resource, nextTier, mergedCount);
             state.SetCell(fromX, fromY, null);
             state.SetCell(toX, toY, merged);
-            state.TotalMerges++;
             return merged;
         }
 
-        /// <summary>Смешение яиц: яйцо уровня N стихии А + яйцо уровня N стихии Б = смешанное яйцо.</summary>
-        public MergeNode MixEggs(MergeState state, int ax, int ay, int bx, int by)
-        {
-            var a = state.Cell(ax, ay);
-            var b = state.Cell(bx, by);
-            if (a == null || b == null || !a.IsEgg || !b.IsEgg) return null;
-            if (a.EggLevel != b.EggLevel) return null;
-            if (a.Resource.Equals(b.Resource)) return null; // обычное слияние делается через Merge
-
-            // Гибрид из пары стихий (для чистых яиц) или тот же гибрид.
-            DropKey hybrid;
-            if (!a.Resource.IsHybrid && !b.Resource.IsHybrid)
-                hybrid = DropKey.Of(a.Resource.Element, b.Resource.Element);
-            else if (a.Resource.IsHybrid && b.Resource.IsHybrid && a.Resource.Equals(b.Resource))
-                hybrid = a.Resource;
-            else
-                return null;
-
-            int mergedCount = Math.Max(a.MergeCount, b.MergeCount) + 1 + MetaLevel(MetaState.HybridMergeUp);
-            var node = MergeNode.Egg(hybrid, Math.Max(a.Tier, b.Tier) + 1, mergedCount, a.EggLevel);
-            state.SetCell(ax, ay, null);
-            state.SetCell(bx, by, node);
-            state.TotalMerges++;
-            return node;
-        }
-
-        /// <summary>Выкладка капли на свободную клетку.</summary>
+        /// <summary>Выкладка капли (тир 1) на свободную клетку.</summary>
         public bool PlaceDrop(MergeState state, DropKey resource, int x, int y)
         {
             if (state.Cell(x, y) != null) return false;
@@ -413,6 +455,67 @@ namespace Faunaria.Core
             return totalMerges * Balance.ResetPointsPerMerge
                  + chammikCount * Balance.ResetPointsPerChammik
                  + epicCount * Balance.ResetPointsPerEpic;
+        }
+    }
+
+    /// <summary>
+    /// Миграция сейвов старой каденции (виды на порогах 3/5/8/10) на лестницу
+    /// тиров 3/5/7/9/11: 8→7 и 10→9 с сохранением редкости, а узлы поля
+    /// приводятся к типу, который диктует их тир. Чистая логика без Unity,
+    /// вызывается из GameController.Load(). Идемпотентно.
+    /// </summary>
+    public static class SaveMigration
+    {
+        public static void Migrate(PlayerProgress progress)
+        {
+            if (progress == null) return;
+            if (progress.Merge == null) progress.Merge = new MergeState();
+            if (progress.DiscoveredChammikIds == null) progress.DiscoveredChammikIds = new List<string>();
+            if (progress.Species == null) progress.Species = new List<SpeciesProgress>();
+
+            for (int i = 0; i < progress.DiscoveredChammikIds.Count; i++)
+            {
+                string id = progress.DiscoveredChammikIds[i];
+                string mapped = MapLegacySpeciesId(id);
+                if (mapped != id && ChammikCatalog.ById(mapped) != null)
+                    progress.DiscoveredChammikIds[i] = mapped;
+            }
+
+            for (int i = 0; i < progress.Species.Count; i++)
+            {
+                var sp = progress.Species[i];
+                string mapped = MapLegacySpeciesId(sp.Id);
+                if (mapped == sp.Id || ChammikCatalog.ById(mapped) == null) continue;
+                var existing = progress.Species.Find(s => s != sp && s.Id == mapped);
+                if (existing != null)
+                {
+                    existing.Exp += sp.Exp;
+                    existing.Level = Math.Max(existing.Level, sp.Level);
+                    progress.Species.RemoveAt(i--);
+                }
+                else sp.Id = mapped;
+            }
+
+            // В старой модели Чаммик мог оказаться на чётном тире, а капля — на тире 2.
+            // Приводим тип узла к лестнице, сохраняя ресурс и счётчик слияний.
+            for (int y = 0; y < progress.Merge.Height; y++)
+                for (int x = 0; x < progress.Merge.Width; x++)
+                {
+                    var n = progress.Merge.Cell(x, y);
+                    if (n == null || n.Tier <= 0) continue;
+                    var fixedNode = BirthLogic.NodeForTier(n.Resource, n.Tier, n.MergeCount);
+                    if (fixedNode.IsChammik == n.IsChammik && fixedNode.IsEgg == n.IsEgg &&
+                        fixedNode.ChammikLevel == n.ChammikLevel && fixedNode.EggLevel == n.EggLevel) continue;
+                    progress.Merge.SetCell(x, y, fixedNode);
+                }
+        }
+
+        public static string MapLegacySpeciesId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return id;
+            if (id.EndsWith("_8", StringComparison.Ordinal)) return id.Substring(0, id.Length - 2) + "_7";
+            if (id.EndsWith("_10", StringComparison.Ordinal)) return id.Substring(0, id.Length - 3) + "_9";
+            return id;
         }
     }
 }

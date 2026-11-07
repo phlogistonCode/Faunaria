@@ -12,6 +12,8 @@ namespace Faunaria.UI
         public override int IconKind => 1;
 
         bool _confirmReset;
+        bool _confirmWipe;
+        float _wipeDoneAt = -1f;
 
         static readonly Dictionary<string, string> LineNames = new Dictionary<string, string>
         {
@@ -87,6 +89,51 @@ namespace Faunaria.UI
                         _confirmReset = false;
                     GUILayout.EndHorizontal();
                 }, tint: Color.Lerp(t.Card, t.Danger, 0.06f));
+            }
+
+            // ===== Полный сброс сохранения (доступен без Debug-экрана) =====
+            Card(t, () =>
+            {
+                SectionLabel("Сохранение", t);
+                GUILayout.Space(Tokens.Space1);
+                GUILayout.Label("Прогресс хранится на этом устройстве. Полное удаление сотрёт коллекцию Чаммиков, стихии и дерево перерождений — отменить нельзя.", UIStyles.Caption);
+                GUILayout.Space(Tokens.Space2);
+                var wipeRect = GUILayoutUtility.GetRect(0f, 46f, GUILayout.ExpandWidth(true), GUILayout.Height(46f));
+                if (UIStyles.SoftButton(wipeRect, "Удалить сохранение…", t, radius: 23f))
+                    _confirmWipe = true;
+            }, tint: Color.Lerp(t.Card, t.Danger, 0.035f));
+
+            if (_confirmWipe)
+            {
+                GUILayout.Space(Tokens.Space3);
+                Card(t, () =>
+                {
+                    GUILayout.Label(Spaced("Подтверждение"), UIStyles.Section);
+                    GUILayout.Space(Tokens.Space1);
+                    GUILayout.Label("Удалить сохранение полностью?", UIStyles.Title);
+                    GUILayout.Space(Tokens.Space1);
+                    GUILayout.Label("Все Чаммики, капли, очки и вложения будут потеряны. Игра начнётся с первого тира.", UIStyles.Caption);
+                    GUILayout.Space(Tokens.Space3);
+                    GUILayout.BeginHorizontal();
+                    float w = HalfButton;
+                    if (UIStyles.PrimaryButton(GUILayoutUtility.GetRect(w, 46f, GUILayout.Width(w), GUILayout.Height(46f)), "Да, удалить", t))
+                    {
+                        gc.ClearSave();
+                        _confirmWipe = false;
+                        _confirmReset = false;
+                        _wipeDoneAt = Time.realtimeSinceStartup;
+                    }
+                    GUILayout.Space(Tokens.Space2);
+                    if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 46f, GUILayout.Width(w), GUILayout.Height(46f)), "Отмена", t, radius: 23f))
+                        _confirmWipe = false;
+                    GUILayout.EndHorizontal();
+                }, tint: Color.Lerp(t.Card, t.Danger, 0.06f));
+            }
+
+            if (_wipeDoneAt > 0f && Time.realtimeSinceStartup - _wipeDoneAt < 4f)
+            {
+                GUILayout.Space(Tokens.Space2);
+                HintPill(t, "Сохранение удалено — игра начата заново", t.Success);
             }
 
             GUILayout.Space(Tokens.Space4);

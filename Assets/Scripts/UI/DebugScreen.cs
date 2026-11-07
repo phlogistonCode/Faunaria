@@ -106,7 +106,7 @@ namespace Faunaria.UI
             });
 
             GUILayout.Space(Tokens.Space3);
-            HintPill(t, "Здесь ничего не сохраняется навсегда — чистите сейв перед релизом");
+            HintPill(t, "F9 — вернуться к игре · «Очистить сейв» удаляет прогресс полностью");
         }
 
         static void Row(string label, string value, UITheme t)

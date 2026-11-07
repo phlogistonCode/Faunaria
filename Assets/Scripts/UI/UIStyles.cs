@@ -1,6 +1,7 @@
 // Фаунария — единая визуальная тема интерфейса (IMGUI).
-// v3: «мягкие» карточки со скруглением, оркестровка руки с пульсирующим тактильным тапом,
-// кастомные полоски скролла и skin из скруглённых текстур (ни углов не остаётся).
+// v4: светлая палитра, проверенная геометрия панелей v2 и круги стихий.
+// Все фоновые GUIStyle используют nine-slice RoundTexture; прямые панели рисуются
+// через UIGfx.Panel в координатах назначения, без растяжения круглых масок.
 using System.Collections.Generic;
 using Faunaria.Core;
 using UnityEngine;
@@ -9,17 +10,17 @@ namespace Faunaria.UI
 {
     public static class UIStyles
     {
-        public static readonly Color BackgroundDark = new Color(0.031f, 0.043f, 0.071f, 1f);
-        public static readonly Color BackgroundMid = new Color(0.058f, 0.074f, 0.108f, 1f);
-        public static readonly Color Surface = new Color(0.071f, 0.090f, 0.129f, 0.98f);
-        public static readonly Color SurfaceLight = new Color(0.098f, 0.122f, 0.170f, 1f);
+        public static readonly Color BackgroundDark = new Color(0.945f, 0.957f, 0.980f, 1f);
+        public static readonly Color BackgroundMid = new Color(0.855f, 0.895f, 0.965f, 1f);
+        public static readonly Color Surface = new Color(1f, 1f, 1f, 0.96f);
+        public static readonly Color SurfaceLight = new Color(1f, 1f, 1f, 1f);
         public static readonly Color TextPrimary = new Color(0.105f, 0.135f, 0.205f, 1f);
         public static readonly Color TextSecondary = new Color(0.285f, 0.345f, 0.455f, 1f);
         public static readonly Color Border = new Color(0.670f, 0.725f, 0.820f, 0.72f);
-        public static readonly Color AccentGold = new Color(0.825f, 0.565f, 0.145f, 1f);
-        public static readonly Color AccentCool = new Color(0.075f, 0.520f, 0.665f, 1f);
+        public static readonly Color AccentGold = new Color(0.680f, 0.440f, 0.100f, 1f);
+        public static readonly Color AccentCool = new Color(0.040f, 0.430f, 0.560f, 1f);
         public static readonly Color AccentWarm = new Color(0.785f, 0.220f, 0.225f, 1f);
-        public static readonly Color AccentSuccess = new Color(0.075f, 0.545f, 0.335f, 1f);
+        public static readonly Color AccentSuccess = new Color(0.060f, 0.460f, 0.280f, 1f);
 
         public static readonly Color RarityCommon = new Color(0.32f, 0.38f, 0.48f, 1f);
         public static readonly Color RarityUncommon = new Color(0.08f, 0.52f, 0.36f, 1f);
@@ -27,11 +28,22 @@ namespace Faunaria.UI
         public static readonly Color RarityEpic = new Color(0.46f, 0.27f, 0.72f, 1f);
         public static readonly Color RarityLegendary = new Color(0.72f, 0.43f, 0.08f, 1f);
 
-        public static readonly Color ElementFlame = new Color(0.78f, 0.24f, 0.13f, 1f);
-        public static readonly Color ElementSpring = new Color(0.05f, 0.48f, 0.57f, 1f);
-        public static readonly Color ElementWind = new Color(0.19f, 0.50f, 0.25f, 1f);
-        public static readonly Color ElementStone = new Color(0.37f, 0.32f, 0.28f, 1f);
-        public static readonly Color ElementSpark = new Color(0.72f, 0.43f, 0.08f, 1f);
+        // Пять стихий: насыщенные, проверенные по ui-ux-pro-max
+        // (Arcade & Retro Game / Idle & Clicker Game: #DC2626, #2563EB,
+        // #22C55E, #7C3AED; коричневый — тёплый amber-700 #B45309).
+        public static readonly Color ElementFlame = new Color(0.862745f, 0.149020f, 0.149020f, 1f); // #DC2626
+        public static readonly Color ElementSpring = new Color(0.145098f, 0.388235f, 0.921569f, 1f); // #2563EB
+        public static readonly Color ElementWind = new Color(0.133333f, 0.772549f, 0.368627f, 1f); // #22C55E
+        public static readonly Color ElementStone = new Color(0.705882f, 0.325490f, 0.035294f, 1f); // #B45309
+        public static readonly Color ElementSpark = new Color(0.486275f, 0.227451f, 0.929412f, 1f); // #7C3AED
+
+        // Тёмные чернила для текста/иконок на светлых (0.12–0.20) заливках чипов.
+        // Контраст >= 4.50:1 (WCAG AA) даже на hover 0.20.
+        static readonly Color InkFlame = new Color(0.600000f, 0.105882f, 0.105882f, 1f); // #991B1B
+        static readonly Color InkSpring = new Color(0.117647f, 0.250980f, 0.686275f, 1f); // #1E40AF
+        static readonly Color InkWind = new Color(0.086275f, 0.396078f, 0.203922f, 1f); // #166534
+        static readonly Color InkStone = new Color(0.572549f, 0.250980f, 0.054902f, 1f); // #92400E
+        static readonly Color InkSpark = new Color(0.356863f, 0.129412f, 0.713725f, 1f); // #5B21B6
 
         public const float CornerRadius = 26f;
         public const float BorderWidth = 1f;
@@ -116,7 +128,7 @@ namespace Faunaria.UI
             {
                 if (_displayStyle == null)
                 {
-                    _displayStyle = Text(Tokens.FontDisplay + 4, FontStyle.Bold, TextPrimary);
+                    _displayStyle = Text(Tokens.FontDisplay, FontStyle.Bold, TextPrimary);
                     _displayStyle.wordWrap = false;
                 }
                 return _displayStyle;
@@ -205,7 +217,7 @@ namespace Faunaria.UI
                 if (_navBar == null)
                 {
                     _navBar = new GUIStyle();
-                    Paint(_navBar, RoundedTexture(new Color(0.055f, 0.068f, 0.090f, 0.98f), Border, 22f), RoundedTexture(new Color(0.062f, 0.076f, 0.100f, 0.98f), Border, 22f), 22, new RectOffset(8, 8, 8, 8));
+                    Paint(_navBar, RoundedTexture(Surface, Border, 22f), RoundedTexture(SurfaceLight, Border, 22f), 22, new RectOffset(8, 8, 8, 8));
                 }
                 return _navBar;
             }
@@ -222,8 +234,8 @@ namespace Faunaria.UI
                     _navButton.fontStyle = FontStyle.Bold;
                     _navButton.alignment = TextAnchor.MiddleCenter;
                     Paint(_navButton,
-                        RoundedTexture(new Color(0.08f, 0.10f, 0.13f, 0.01f), new Color(0, 0, 0, 0), 18f),
-                        RoundedTexture(new Color(0.10f, 0.22f, 0.24f, 1f), new Color(0.30f, 0.76f, 0.88f, 1f), 18f),
+                        RoundedTexture(new Color(0.925f, 0.945f, 0.975f, 0.01f), new Color(0, 0, 0, 0), 18f),
+                        RoundedTexture(new Color(0.735f, 0.895f, 0.935f, 1f), new Color(0.040f, 0.430f, 0.560f, 1f), 18f),
                         18, new RectOffset(8, 8, 8, 8));
                     _navButton.normal.textColor = TextSecondary;
                     _navButton.hover.textColor = TextPrimary;
@@ -255,7 +267,7 @@ namespace Faunaria.UI
             }
         }
 
-        public static string NavTitle(string title, bool active) => active ? "?  " + title : title;
+        public static string NavTitle(string title, bool active) => active ? "•  " + title : title;
 
         // ===== Skin =====
 
@@ -272,10 +284,10 @@ namespace Faunaria.UI
                 _skin.textField = Card;
                 _skin.textArea = Card;
                 _scroll = new GUIStyle();
-                Paint(_scroll, RoundedTexture(new Color(0.22f, 0.28f, 0.38f, 0.16f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.22f, 0.28f, 0.38f, 0.16f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
+                Paint(_scroll, RoundedTexture(new Color(0.670f, 0.725f, 0.820f, 0.35f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.670f, 0.725f, 0.820f, 0.35f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
                 _scroll.fixedWidth = 8;
                 _thumb = new GUIStyle();
-                Paint(_thumb, RoundedTexture(new Color(0.30f, 0.62f, 0.72f, 0.85f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.40f, 0.78f, 0.88f, 0.95f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
+                Paint(_thumb, RoundedTexture(new Color(0.040f, 0.430f, 0.560f, 0.85f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.175f, 0.625f, 0.745f, 0.95f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
                 _thumb.fixedWidth = 8;
                 _hidden = new GUIStyle { fixedWidth = 0, fixedHeight = 0, stretchWidth = false, stretchHeight = false };
                 _skin.verticalScrollbar = _scroll;
@@ -358,6 +370,121 @@ namespace Faunaria.UI
                 case Element.Stone: return ElementStone;
                 case Element.Spark: return ElementSpark;
                 default: return TextPrimary;
+            }
+        }
+
+        /// <summary>Контрастный «чернильный» цвет стихии для текста и иконок на светлом чипе.</summary>
+        public static Color ElementInk(Element e)
+        {
+            switch (e)
+            {
+                case Element.Flame: return InkFlame;
+                case Element.Spring: return InkSpring;
+                case Element.Wind: return InkWind;
+                case Element.Stone: return InkStone;
+                case Element.Spark: return InkSpark;
+                default: return TextPrimary;
+            }
+        }
+
+        /// <summary>Цвет ресурса: гибрид смешивается в HSV по кратчайшей дуге оттенка.</summary>
+        /// <remarks>RGB-Lerp давал грязный серо-коричневый (Пламя+Вода = #814589); HSV сохраняет насыщенность.</remarks>
+        public static Color ResourceColor(DropKey key)
+        {
+            return key.IsHybrid ? HybridColor(key) : GetElementColor(key.Element);
+        }
+
+        /// <summary>Тот же «чернильный» цвет для подписи гибридного чипа (HSV-смесь пары).</summary>
+        public static Color ResourceInk(DropKey key)
+        {
+            if (!key.IsHybrid) return ElementInk(key.Element);
+            Color a = ElementInk(key.Hybrid.First), b = ElementInk(key.Hybrid.Second);
+            float ah, asat, av, bh, bsat, bv;
+            RgbToHsv(a, out ah, out asat, out av);
+            RgbToHsv(b, out bh, out bsat, out bv);
+            float d = bh - ah;
+            if (d > 0.5f) d -= 1f;
+            if (d < -0.5f) d += 1f;
+            return HsvToRgb(ah + d * 0.5f, Mathf.Clamp((asat + bsat) * 0.53f, 0.82f, 0.95f), Mathf.Min(av, bv) * 0.78f);
+        }
+
+        static Color HybridColor(DropKey key)
+        {
+            Color a = GetElementColor(key.Hybrid.First), b = GetElementColor(key.Hybrid.Second);
+            float ah, asat, av, bh, bsat, bv;
+            RgbToHsv(a, out ah, out asat, out av);
+            RgbToHsv(b, out bh, out bsat, out bv);
+            float d = bh - ah;
+            if (d > 0.5f) d -= 1f;
+            if (d < -0.5f) d += 1f;
+            return HsvToRgb(ah + d * 0.5f, Mathf.Clamp((asat + bsat) * 0.53f, 0.82f, 0.95f), (av + bv) * 0.5f);
+        }
+
+        /// <summary>Фон ячейки: оттенок и насыщенность фиксированы, темнеет только Value.</summary>
+        /// <remarks>Линейная RGB-интерполяция к чёрному давала грязные полутона — не используем.</remarks>
+        public static Color TierFill(DropKey key, int tier)
+        {
+            Color accent = ResourceColor(key);
+            float h, sat, v;
+            RgbToHsv(accent, out h, out sat, out v);
+            sat = Mathf.Clamp(sat * 1.06f, 0.82f, 0.95f);
+            float t = (Mathf.Clamp(tier, 1, MergeRules.MaxTier) - 1f) / (MergeRules.MaxTier - 1f);
+            return HsvToRgb(h, sat, v * (1f + (0.34f - 1f) * t));
+        }
+
+        /// <summary>Цвет текста/иконки поверх TierFill: выбирается по контрасту (минимум 4.5:1).</summary>
+        public static Color TierText(Color fill)
+        {
+            Color dark = new Color(0.02f, 0.025f, 0.035f, 1f);
+            return Contrast(dark, fill) >= Contrast(Color.white, fill) ? dark : Color.white;
+        }
+
+        static float Contrast(Color a, Color b)
+        {
+            float la = RelativeLuminance(a), lb = RelativeLuminance(b);
+            return (Mathf.Max(la, lb) + 0.05f) / (Mathf.Min(la, lb) + 0.05f);
+        }
+
+        static float RelativeLuminance(Color c)
+        {
+            return 0.2126f * Linear(c.r) + 0.7152f * Linear(c.g) + 0.0722f * Linear(c.b);
+        }
+
+        static float Linear(float v) => v <= 0.04045f
+            ? v / 12.92f
+            : Mathf.Pow((v + 0.055f) / 1.055f, 2.4f);
+
+        static void RgbToHsv(Color c, out float h, out float s, out float v)
+        {
+            float max = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            float min = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+            float d = max - min;
+            h = 0f;
+            if (d > 0f)
+            {
+                if (max == c.r) h = ((c.g - c.b) / d + 6f) % 6f;
+                else if (max == c.g) h = (c.b - c.r) / d + 2f;
+                else h = (c.r - c.g) / d + 4f;
+                h /= 6f;
+            }
+            s = max <= 0f ? 0f : d / max;
+            v = max;
+        }
+
+        static Color HsvToRgb(float h, float s, float v)
+        {
+            h = ((h % 1f) + 1f) % 1f;
+            int i = Mathf.FloorToInt(h * 6f);
+            float f = h * 6f - i;
+            float p = v * (1f - s), q = v * (1f - f * s), t = v * (1f - (1f - f) * s);
+            switch (i % 6)
+            {
+                case 0: return new Color(v, t, p, 1f);
+                case 1: return new Color(q, v, p, 1f);
+                case 2: return new Color(p, v, t, 1f);
+                case 3: return new Color(p, q, v, 1f);
+                case 4: return new Color(t, p, v, 1f);
+                default: return new Color(v, p, q, 1f);
             }
         }
 
@@ -481,9 +608,9 @@ namespace Faunaria.UI
             GUI.color = haloSaved;
 
             var disc = new Rect(center.x - size * 0.40f, center.y - size * 0.40f, size * 0.80f, size * 0.80f);
-            var fill = Color.Lerp(new Color(0.055f, 0.070f, 0.098f, 1f), color, active ? 0.20f : 0.08f);
+            var fill = Color.Lerp(new Color(1f, 1f, 1f, 1f), color, active ? 0.44f : 0.30f);
             UIGfx.Panel(disc, fill, disc.width * 0.5f, new Color(color.r, color.g, color.b, 0.55f), 1.5f);
-            UIGfx.TopGlow(new Rect(disc.x + 2f, disc.y + 2f, disc.width - 4f, disc.height * 0.45f), new Color(1f, 1f, 1f, 0.10f), disc.height * 0.45f, disc.width * 0.5f);
+            UIGfx.TopGlow(new Rect(disc.x + 2f, disc.y + 2f, disc.width - 4f, disc.height * 0.45f), new Color(1f, 1f, 1f, 0.18f), disc.height * 0.45f, disc.width * 0.5f);
 
             // Кольцо-прогресс: рисуем сегментами по окружности.
             int segments = 40;

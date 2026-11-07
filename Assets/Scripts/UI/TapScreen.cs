@@ -71,7 +71,8 @@ namespace Faunaria.UI
             float rowWidth = 0f;
             foreach (var kv in tap.Drops)
             {
-                Color c = kv.Key.IsHybrid ? Theme.Neon : UIStyles.GetElementColor(kv.Key.Element);
+                Color c = UIStyles.ResourceColor(kv.Key);
+                Color ink = UIStyles.ResourceInk(kv.Key);
                 string text = DropLabel(kv.Key) + " ×" + kv.Value;
                 float w = Mathf.Min(available - 8f, 26f + UIStyles.ChipWidth(text));
                 if (rowWidth + w > available && rowWidth > 0f)
@@ -84,9 +85,9 @@ namespace Faunaria.UI
                 var rect = GUILayoutUtility.GetRect(w, 36f, GUILayout.Width(w), GUILayout.Height(36f));
                 if (Event.current != null && Event.current.type == EventType.Repaint)
                 {
-                    UIGfx.Panel(rect, new Color(c.r, c.g, c.b, 0.13f), rect.height * 0.5f, new Color(c.r, c.g, c.b, 0.42f), 1f);
-                    UIGfx.Glyph(new Rect(rect.x + 11f, rect.center.y - 6f, 12f, 12f), c, kv.Key.IsHybrid ? 2 : 0);
-                    UIGfx.Label(new Rect(rect.x + 29f, rect.y, rect.width - 35f, rect.height), text, UIStyles.Caption, c, TextAnchor.MiddleLeft);
+                    UIGfx.Panel(rect, new Color(c.r, c.g, c.b, 0.20f), rect.height * 0.5f, new Color(c.r, c.g, c.b, 0.58f), 1.5f);
+                    UIGfx.Glyph(new Rect(rect.x + 11f, rect.center.y - 6f, 12f, 12f), ink, kv.Key.IsHybrid ? 2 : 0);
+                    UIGfx.Label(new Rect(rect.x + 29f, rect.y, rect.width - 35f, rect.height), text, UIStyles.Caption, ink, TextAnchor.MiddleLeft);
                 }
                 rowWidth += w + 8f;
                 GUILayout.Space(8f);
@@ -136,6 +137,7 @@ namespace Faunaria.UI
             bool bombed = tap.Bombs.Contains(e);
             int scale = tap.GetScale(e);
             Color color = UIStyles.GetElementColor(e);
+            Color ink = UIStyles.ElementInk(e);
             var t = Theme;
 
             var rect = GUILayoutUtility.GetRect(diameter, rowHeight, GUILayout.Width(diameter), GUILayout.Height(rowHeight));
@@ -145,7 +147,7 @@ namespace Faunaria.UI
                 float pulse = bombed ? 0.85f : 0.5f + 0.5f * Mathf.Sin(Time.realtimeSinceStartup * 2.2f);
                 UIStyles.ElementDisc(disc, color, active ? pulse : 0.15f, active);
                 UIGfx.Label(new Rect(disc.x, disc.y + diameter * 0.31f, disc.width, 30f), "<b>" + scale + "</b>", UIStyles.DisplayNumber, t.Text, TextAnchor.MiddleCenter);
-                UIGfx.Label(new Rect(disc.x, disc.y + diameter * 0.58f, disc.width, 18f), "/" + Balance.PortionsPerDrop, UIStyles.Caption, t.TextMute, TextAnchor.MiddleCenter);
+                UIGfx.Label(new Rect(disc.x, disc.y + diameter * 0.58f, disc.width, 18f), "/" + Balance.PortionsPerDrop, UIStyles.Caption, ink, TextAnchor.MiddleCenter);
                 UIGfx.Label(new Rect(rect.x, disc.yMax + 7f, rect.width, 22f), ElementNames[e], UIStyles.MiniBold, bombed ? t.Danger : t.Text, TextAnchor.MiddleCenter);
             }
             if (GUI.Button(disc, GUIContent.none, GUIStyle.none)) gc.Tap(e);

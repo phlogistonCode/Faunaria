@@ -45,13 +45,15 @@ namespace Faunaria.UI
             }
 
             GUILayout.Space(Tokens.Space1);
-            HintPill(t, "Пороги рождения: 3 / 5 / 8 / 10 мержей");
+            HintPill(t, "15 комбинаций × 5 тиров = 75 видов · дубликат = опыт виду");
         }
 
         void DrawSpecies(GameController gc, ChammikSpecies species, bool found)
         {
             var t = Theme;
             Color rarity = UIStyles.GetRarityColor(species.Rarity);
+            Color element = UIStyles.ResourceColor(species.Resource);
+            Color elementInk = UIStyles.ResourceInk(species.Resource);
 
             Card(t, () =>
             {
@@ -64,10 +66,10 @@ namespace Faunaria.UI
                     if (found)
                     {
                         UIGfx.Panel(new Rect(avatar.x - 4f, avatar.y - 4f, avatar.width + 8f, avatar.height + 8f),
-                            new Color(rarity.r, rarity.g, rarity.b, 0.10f), (avatar.width + 8f) * 0.5f, null, 1f);
-                        UIGfx.Panel(avatar, new Color(rarity.r, rarity.g, rarity.b, 0.20f), avatar.width * 0.36f,
-                            new Color(rarity.r, rarity.g, rarity.b, 0.55f), 1f);
-                        UIGfx.Glyph(new Rect(avatar.center.x - 13f, avatar.center.y - 13f, 26f, 26f), rarity, 1);
+                            new Color(element.r, element.g, element.b, 0.16f), (avatar.width + 8f) * 0.5f, null, 1f);
+                        UIGfx.Panel(avatar, new Color(element.r, element.g, element.b, 0.34f), avatar.width * 0.36f,
+                            new Color(element.r, element.g, element.b, 0.70f), 1.5f);
+                        UIGfx.Glyph(new Rect(avatar.center.x - 13f, avatar.center.y - 13f, 26f, 26f), elementInk, 1);
                     }
                     else
                     {
@@ -85,7 +87,7 @@ namespace Faunaria.UI
                     UIGfx.Label(new Rect(nameRow.x, nameRow.y, nameRow.width - 118f, nameRow.height),
                         found ? species.Name : "Неизвестный вид", UIStyles.MiniBold, found ? t.Text : t.TextDim, TextAnchor.MiddleLeft);
                     UIStyles.ChipLabel(new Rect(nameRow.xMax - 116f, nameRow.y + 3f, 116f, 24f),
-                        (RarityName(species.Rarity) + " · " + species.Threshold).ToUpperInvariant(), found ? rarity : t.TextMute, Tokens.FontMicro);
+                        (RarityName(species.Rarity) + " · тир " + species.Threshold).ToUpperInvariant(), found ? rarity : t.TextMute, Tokens.FontMicro);
                 }
 
                 GUILayout.Space(Tokens.Space1);
@@ -112,7 +114,8 @@ namespace Faunaria.UI
             string res = s.Resource.IsHybrid
                 ? "смешение " + ElementName(s.Resource.Hybrid.First) + " и " + ElementName(s.Resource.Hybrid.Second)
                 : ElementName(s.Resource.Element);
-            return "стихия " + res + " · порог " + s.Threshold + " мержей";
+            return "доведите цепочку " + res + " до тира " + s.Threshold
+                 + " (Чаммик " + s.Threshold + " тира)";
         }
 
         static string ElementName(Element e)

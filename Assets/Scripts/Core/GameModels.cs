@@ -1,5 +1,5 @@
 // Фаунария — модель данных (Core).
-// Соответствует брифу: стихии, капли, мерж с порогами 3/5/8/10, Чаммики, яйца, мета.
+// Соответствует брифу: стихии, капли, мерж-лестница тиров 1–11, яйца, Чаммики, мета.
 using System;
 using System.Collections.Generic;
 
@@ -8,7 +8,7 @@ namespace Faunaria.Core
     /// <summary>Пять базовых стихий.</summary>
     public enum Element { Flame, Spring, Wind, Stone, Spark }
 
-    /// <summary>Редкость Чаммика (определяется порогом мержа).</summary>
+    /// <summary>Редкость Чаммика (определяется тиром лестницы 3/5/7/9/11).</summary>
     public enum Rarity { Common, Uncommon, Rare, Epic, Legendary }
 
     /// <summary>Пара стихий, образующая гибрид (порядок нормализован).</summary>
@@ -48,28 +48,35 @@ namespace Faunaria.Core
         public override string ToString() => IsHybrid ? Hybrid.ToString() : Element.ToString();
     }
 
-    /// <summary>Пороги рождения Чаммиков (фикс: 3, 5, 8, 10 мержей).</summary>
+    /// <summary>Лестница тиров мержа: 1–2 капли, 3/5/7/9/11 Чаммики, 4/6/8/10 яйца.</summary>
     public static class MergeRules
     {
-        public static readonly int[] CreatureThresholds = { 3, 5, 8, 10 };
+        /// <summary>Тиры, на которых рождается Чаммик: 3 / 5 / 7 / 9 / 11 (5 видов на комбинацию).</summary>
+        public static readonly int[] CreatureThresholds = { 3, 5, 7, 9, 11 };
 
-        /// <summary>Максимум очков опыта за дубликат (1 + 2 + 3 + 4 = 10 до уровня 5).</summary>
+        /// <summary>Максимальный тир: Чаммик 11 тира — Легендарный, дальше не соединяется.</summary>
+        public const int MaxTier = 11;
+
+        /// <summary>Максимум уровней вида от дубликатов (1 + 2 + 3 + 4 = 10 опыта до 5 уровня).</summary>
         public const int MaxSpeciesLevel = 5;
 
-        /// <summary>Опыт за дубликат: равен индексу порога (1..4).</summary>
-        public static int DuplicateExpForMerge(int mergeCount)
+        /// <summary>Опыт за дубликат: тем больше, чем глубже тир вида.</summary>
+        public static int DuplicateExpForTier(int tier)
         {
-            if (mergeCount >= 10) return 4;
-            if (mergeCount >= 8) return 3;
-            if (mergeCount >= 5) return 2;
+            if (tier >= 11) return 5;
+            if (tier >= 9) return 4;
+            if (tier >= 7) return 3;
+            if (tier >= 5) return 2;
             return 1;
         }
 
-        public static Rarity RarityForMerge(int mergeCount)
+        /// <summary>Редкость Чаммика по его тиру.</summary>
+        public static Rarity RarityForTier(int tier)
         {
-            if (mergeCount >= 10) return Rarity.Epic;
-            if (mergeCount >= 8) return Rarity.Rare;
-            if (mergeCount >= 5) return Rarity.Uncommon;
+            if (tier >= 11) return Rarity.Legendary;
+            if (tier >= 9) return Rarity.Epic;
+            if (tier >= 7) return Rarity.Rare;
+            if (tier >= 5) return Rarity.Uncommon;
             return Rarity.Common;
         }
     }
@@ -96,17 +103,17 @@ namespace Faunaria.Core
         public const double OfflineDropIntervalMs = 10000.0;
     }
 
-    /// <summary>Узел на мерж-поле: капля, форма, яйцо или Чаммик.</summary>
+    /// <summary>Узел на мерж-поле: капля (1–2), яйцо (4/6/8/10) или Чаммик (3/5/7/9/11).</summary>
     [Serializable]
     public class MergeNode
     {
         public DropKey Resource;
-        public int Tier;        // уровень цепочки (1 = капля, 2 = форма, 3 = яйцо...)
+        public int Tier;        // тир лестницы 1..11
         public int MergeCount;  // сколько слияний сделано в этой цепочке
         public bool IsEgg;
-        public int EggLevel;    // 3/5/8/10 — уровень Чаммика, который вылупится
+        public int EggLevel;    // тир яйца (поле сохранено для совместимости со старыми сейвами)
         public bool IsChammik;
-        public int ChammikLevel; // 3/5/8/10
+        public int ChammikLevel; // тир Чаммика (поле сохранено для совместимости со старыми сейвами)
 
         public MergeNode(DropKey resource, int tier, int mergeCount)
         {

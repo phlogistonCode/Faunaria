@@ -83,7 +83,7 @@ namespace Faunaria.UI
             });
 
             GUILayout.Space(Tokens.Space3);
-            HintPill(t, "Каждое третье слияние может родить Чаммика", t.Accent);
+            HintPill(t, "Лестница тиров: 2 капли → Чаммик 3 → яйцо 4 → … → Легендарный 11", t.Accent);
         }
 
         // ===== Инвентарь: авто-выкладка по клику =====
@@ -114,17 +114,18 @@ namespace Faunaria.UI
                     rowWidth = 0f;
                 }
 
-                Color dropColor = kv.Key.IsHybrid ? t.Neon : UIStyles.GetElementColor(kv.Key.Element);
+                Color dropColor = UIStyles.ResourceColor(kv.Key);
+                Color dropInk = UIStyles.ResourceInk(kv.Key);
                 var rect = GUILayoutUtility.GetRect(w, 40f, GUILayout.Width(w), GUILayout.Height(40f));
                 bool hover = Event.current != null && rect.Contains(Event.current.mousePosition);
 
                 if (Event.current != null && Event.current.type == EventType.Repaint)
                 {
-                    UIGfx.Panel(rect, new Color(dropColor.r, dropColor.g, dropColor.b, hover ? 0.20f : 0.12f), rect.height * 0.5f,
-                        new Color(dropColor.r, dropColor.g, dropColor.b, hover ? 0.70f : 0.40f), 1f);
-                    UIGfx.Glyph(new Rect(rect.x + 13f, rect.center.y - 7f, 14f, 14f), dropColor, kv.Key.IsHybrid ? 2 : 0);
+                    UIGfx.Panel(rect, new Color(dropColor.r, dropColor.g, dropColor.b, hover ? 0.30f : 0.20f), rect.height * 0.5f,
+                        new Color(dropColor.r, dropColor.g, dropColor.b, hover ? 0.80f : 0.58f), 1.5f);
+                    UIGfx.Glyph(new Rect(rect.x + 13f, rect.center.y - 7f, 14f, 14f), dropInk, kv.Key.IsHybrid ? 2 : 0);
                     UIGfx.Label(new Rect(rect.x + 33f, rect.y, rect.width - 40f, rect.height),
-                        "<b>" + title + "</b>  <color=#4C5D78>" + count + "</color>", UIStyles.Caption, t.Text, TextAnchor.MiddleLeft);
+                        "<b>" + title + "</b>  <color=#" + ColorUtility.ToHtmlStringRGB(dropInk) + ">" + count + "</color>", UIStyles.Caption, dropInk, TextAnchor.MiddleLeft);
                 }
 
                 if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
@@ -192,10 +193,12 @@ namespace Faunaria.UI
                     bool isHover = _hoverX == x && _hoverY == y;
 
                     Color fill, stroke;
+                    Color tierText = t.Text;
                     if (isDragSource)
                     {
                         fill = t.Sunken;
                         stroke = t.Stroke;
+                        tierText = t.Text;
                     }
                     else if (isHover && _dragging)
                     {
@@ -203,6 +206,7 @@ namespace Faunaria.UI
                         Color c = ok ? t.Success : t.Danger;
                         fill = new Color(c.r, c.g, c.b, 0.22f);
                         stroke = c;
+                        tierText = t.Text;
                     }
                     else if (node == null)
                     {
@@ -211,9 +215,10 @@ namespace Faunaria.UI
                     }
                     else
                     {
-                        Color nodeColor = NodeColor(node);
-                        fill = new Color(nodeColor.r, nodeColor.g, nodeColor.b, node.IsEgg || node.IsChammik ? 0.32f : 0.18f);
-                        stroke = new Color(nodeColor.r, nodeColor.g, nodeColor.b, 0.62f);
+                        fill = UIStyles.TierFill(node.Resource, node.Tier);
+                        // Рамка остаётся насыщенным оттенком стихии, а не «грязным» усреднением с текстом.
+                        stroke = Color.Lerp(fill, UIStyles.ResourceColor(node.Resource), 0.55f);
+                        tierText = UIStyles.TierText(fill);
                     }
 
                     float radius = Mathf.Clamp(cellRect.width * 0.30f, 16f, 26f);
@@ -221,19 +226,15 @@ namespace Faunaria.UI
 
                     if (node != null && !isDragSource)
                     {
-                        Color nodeColor = NodeColor(node);
                         float glyph = Mathf.Clamp(cellRect.width * 0.26f, 14f, 22f);
                         UIGfx.Glyph(new Rect(cellRect.center.x - glyph * 0.5f, cellRect.y + cellRect.height * 0.22f, glyph, glyph),
-                            nodeColor, node.IsChammik ? 1 : (node.Resource.IsHybrid ? 2 : 0));
+                            tierText, node.IsChammik ? 1 : (node.Resource.IsHybrid ? 2 : 0));
                         UIGfx.Label(new Rect(cellRect.x, cellRect.y + cellRect.height * 0.48f, cellRect.width, cellRect.height * 0.30f),
-                            NodeLabel(node), UIStyles.MicroLabel, t.Text, TextAnchor.MiddleCenter);
+                            NodeLabel(node), UIStyles.MicroLabel, tierText, TextAnchor.MiddleCenter);
                     }
                 }
             }
         }
-
-        Color NodeColor(MergeNode node) =>
-            node.Resource.IsHybrid ? Theme.Neon : UIStyles.GetElementColor(node.Resource.Element);
 
         Rect CellRect(int x, int y)
         {
@@ -303,22 +304,17 @@ namespace Faunaria.UI
             }
         }
 
-        /// <summary>Перемещение на любую пустую клетку или слияние с таким же уровнем.</summary>
+        /// <summary>Пустая клетка или совместимая пара по лестнице тиров 1–11.</summary>
         bool CanDropOn(GameController gc, int x, int y)
         {
             var merge = gc.Progress.Merge;
             if (!_dragging) return false;
             if (x == _dragFromX && y == _dragFromY) return false;
-
             var target = merge.Cell(x, y);
             if (target == null) return true;
-
             return target.Resource.Equals(_dragNode.Resource)
-                && target.Tier == _dragNode.Tier
-                && target.IsEgg == _dragNode.IsEgg
-                && target.IsChammik == _dragNode.IsChammik
-                && (!target.IsEgg || target.EggLevel == _dragNode.EggLevel)
-                && (!target.IsChammik || target.ChammikLevel == _dragNode.ChammikLevel);
+                ? BirthLogic.CanMerge(_dragNode, target)
+                : BirthLogic.CanMix(_dragNode, target);
         }
 
         void TryDrop(GameController gc, int x, int y)
@@ -349,20 +345,21 @@ namespace Faunaria.UI
 
             Vector2 mouse = e.mousePosition;
             var ghost = new Rect(mouse.x - _cellSize * 0.4f, mouse.y - _cellSize * 0.4f, _cellSize * 0.8f, _cellSize * 0.8f);
-            Color nodeColor = NodeColor(_dragNode);
+            Color fill = UIStyles.TierFill(_dragNode.Resource, _dragNode.Tier);
+            Color ink = UIStyles.TierText(fill);
             var saved = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, 0.85f);
-            UIGfx.Panel(ghost, new Color(nodeColor.r, nodeColor.g, nodeColor.b, 0.50f), Mathf.Clamp(ghost.width * 0.30f, 14f, 24f), nodeColor, 1.5f);
-            UIGfx.Label(ghost, NodeLabel(_dragNode), UIStyles.MicroLabel, Color.white, TextAnchor.MiddleCenter);
+            UIGfx.Panel(ghost, fill, Mathf.Clamp(ghost.width * 0.30f, 14f, 24f), ink, 1.5f);
+            UIGfx.Label(ghost, NodeLabel(_dragNode), UIStyles.MicroLabel, ink, TextAnchor.MiddleCenter);
             GUI.color = saved;
         }
 
         static string NodeLabel(MergeNode n)
         {
             if (n == null) return "";
-            if (n.IsChammik) return "ЧАММИК " + n.Tier;
+            if (n.IsChammik) return "ТИР " + n.Tier + (n.Tier >= MergeRules.MaxTier ? " · ПРЕДЕЛ" : "");
             if (n.IsEgg) return "ЯЙЦО " + n.Tier;
-            return "УР. " + n.Tier;
+            return "КАПЛЯ " + n.Tier;
         }
 
         // ===== Рождение Чаммика =====
@@ -370,7 +367,12 @@ namespace Faunaria.UI
         void DrawBirthWindow(GameController gc)
         {
             var species = ChammikCatalog.ById(_birthSpeciesId);
-            if (species == null) { _birthWindow = false; return; }
+            if (species == null || gc.PendingBirthSpeciesId != _birthSpeciesId)
+            {
+                _birthWindow = false;
+                gc.CancelBirth();
+                return;
+            }
 
             Color rarity = UIStyles.GetRarityColor(species.Rarity);
             var t = Theme;

@@ -15,6 +15,9 @@ namespace Faunaria.UI
         bool _showSummary;
         bool _offlineClaimed;
 
+        /// <summary>Индекс скрытого экрана разработчика в _screens (5-й, после 4 вкладок).</summary>
+        const int DebugIndex = 4;
+
         int _claimedDrops;
         float _claimedTime;
 
@@ -55,8 +58,10 @@ namespace Faunaria.UI
             if (kb.digit4Key.wasPressedThisFrame && tap.UnlockedElements.Count > 3) _gc.Tap(tap.UnlockedElements[3]);
             if (kb.digit5Key.wasPressedThisFrame && tap.UnlockedElements.Count > 4) _gc.Tap(tap.UnlockedElements[4]);
 
+            // R — Перерождение; F9 — скрытый Debug-экран (не добавляет 5-ю вкладку в обычном режиме).
             if (kb.rKey.wasPressedThisFrame) _currentScreen = 3;
-            if (_currentScreen > 3) _currentScreen = 0;
+            if (kb.f9Key.wasPressedThisFrame) _currentScreen = _currentScreen == DebugIndex ? 0 : DebugIndex;
+            if (_currentScreen >= _screens.Count) _currentScreen = 0;
         }
 
         void OnGUI()
@@ -80,7 +85,7 @@ namespace Faunaria.UI
 
         void DrawNav()
         {
-            int visible = Mathf.Min(4, _screens.Count);
+            int visible = _currentScreen == DebugIndex ? _screens.Count : Mathf.Min(DebugIndex, _screens.Count);
             bool phone = Layout.IsPhone;
             float height = Layout.NavHeight;
             float navWidth = Mathf.Min(Layout.ColumnWidth, phone ? Layout.SafeRect.width - 24f : 560f);
@@ -175,7 +180,9 @@ namespace Faunaria.UI
 
             if (Event.current != null && Event.current.type == EventType.Repaint)
             {
-                UIGfx.Panel(new Rect(0, 0, Screen.width, Screen.height), new Color(0.08f, 0.11f, 0.18f, 0.22f), 0f);
+                GUI.color = new Color(0.105f, 0.135f, 0.205f, 0.30f);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
                 UIGfx.Glass(rect, t.Card, Tokens.RadiusCard, t.StrokeStrong, t.Back, true);
                 UIGfx.Label(new Rect(rect.x + 26f, rect.y + 22f, rect.width - 52f, 22f), SpacedText("Сводка сессии"), UIStyles.Section, t.Neon);
             }

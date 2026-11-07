@@ -1,5 +1,5 @@
 // Фаунария — каталог Чаммиков (Data).
-// 5 чистых стихий x 4 порога + 10 гибридных пар x 4 порога. См. бриф раздел 8.
+// 5 чистых комбинаций + 10 гибридных пар x 5 тиров (3/5/7/9/11) = 75 видов. См. бриф раздел 8.
 using System.Collections.Generic;
 using Faunaria.Core;
 
@@ -22,11 +22,11 @@ namespace Faunaria.Data
     {
         static readonly Dictionary<Element, string[]> PureNames = new Dictionary<Element, string[]>
         {
-            { Element.Flame,  new[] { "Пламенный феникс", "Лавовый дракончик", "Магмовый дракон", "Феникс возрождения" } },
-            { Element.Spring, new[] { "Росинка-непоседа", "Речной хорёк", "Водяной дракон", "Хранительница глубин" } },
-            { Element.Wind,   new[] { "Ветрокрыл", "Облачный бараш", "Смерч-птенец", "Повелитель бурь" } },
-            { Element.Stone,  new[] { "Камнешлёп", "Кристальный крот", "Гранитный голем", "Сердце горы" } },
-            { Element.Spark,  new[] { "Искряшка", "Грозовой светляч", "Шторм-жук", "Молниеносный дракон" } },
+            { Element.Flame,  new[] { "Пламенный феникс", "Лавовый дракончик", "Магмовый дракон", "Феникс возрождения", "Пепельный архонт" } },
+            { Element.Spring, new[] { "Росинка-непоседа", "Речной хорёк", "Водяной дракон", "Хранительница глубин", "Матерь океанов" } },
+            { Element.Wind,   new[] { "Ветрокрыл", "Облачный бараш", "Смерч-птенец", "Повелитель бурь", "Дыхание небес" } },
+            { Element.Stone,  new[] { "Камнешлёп", "Кристальный крот", "Гранитный голем", "Сердце горы", "Страж недр" } },
+            { Element.Spark,  new[] { "Искряшка", "Грозовой светляч", "Шторм-жук", "Молниеносный дракон", "Громовержец" } },
         };
 
         static readonly Dictionary<Element, string[]> PureLore = new Dictionary<Element, string[]>
@@ -35,27 +35,32 @@ namespace Faunaria.Data
                 "Рождён из искры, упавшей в вулканическое гнездо.",
                 "Кормится жаром земли; оставляет угольки на снегу.",
                 "Спит в расплавленной породе, просыпается от грома.",
-                "Перерождается в пламени каждые сто лет." } },
+                "Перерождается в пламени каждые сто лет.",
+                "В его пепле прорастают новые миры." } },
             { Element.Spring, new[] {
                 "Любит капли росы больше, чем реки.",
                 "Течёт против течения, если услышит песню.",
                 "Дышит под водой и над водой одновременно.",
-                "Хранит в себе все ключи мира." } },
+                "Хранит в себе все ключи мира.",
+                "Её тише, но глубже любого моря." } },
             { Element.Wind, new[] {
                 "Не имеет веса, но оставляет следы.",
                 "Строит гнёзда из облаков и паутины.",
                 "Рождается в глазу бури.",
-                "Поднимает в небо целые леса." } },
+                "Поднимает в небо целые леса.",
+                "Он и есть то небо, по которому летит." } },
             { Element.Stone, new[] {
                 "Медлителен, но верен слову.",
                 "Грызёт кристаллы, чтобы вырасти.",
                 "Камень его тела старше гор.",
-                "В его сердце горит вечный огонь." } },
+                "В его сердце горит вечный огонь.",
+                "Он держит на себе всю тяжесть времени." } },
             { Element.Spark, new[] {
                 "Мелькает быстрее мысли.",
                 "Заряжается от грозы.",
                 "Жужжит, когда счастлив.",
-                "Его молния — не оружие, а приветствие." } },
+                "Его молния — не оружие, а приветствие.",
+                "Один его удар освещает сразу все миры." } },
         };
 
         static readonly Dictionary<Element, string[]> PureMystery = new Dictionary<Element, string[]>
@@ -64,27 +69,32 @@ namespace Faunaria.Data
                 "Говорят, его пепел может зажечь любую свечу.",
                 "Он не горит — он есть пламя.",
                 "Его сердце бьётся в ритме вулкана.",
-                "Только один раз в жизни он стынет." } },
+                "Только один раз в жизни он стынет.",
+                "Никто не видел, чтобы он остывал." } },
             { Element.Spring, new[] {
                 "В его глазах отражается дно океана.",
                 "Он умеет слышать, как растёт трава.",
                 "Капля его слёз становится родником.",
-                "Он помнит каждый дождь." } },
+                "Он помнит каждый дождь.",
+                "Она помнит имя каждой капли." } },
             { Element.Wind, new[] {
                 "Его невозможно удержать в клетке.",
                 "Он поёт голосом тысячи птиц.",
                 "Ветер носит его имя.",
-                "Он не умирает — просто становится тише." } },
+                "Он не умирает — просто становится тише.",
+                "Его нельзя догнать, но можно позвать." } },
             { Element.Stone, new[] {
                 "Под его кожей — карта всех гор.",
                 "Он растёт на один миллиметр в год.",
                 "Его тень тяжелее его самого.",
-                "Он помнит, как выглядела земля." } },
+                "Он помнит, как выглядела земля.",
+                "Он старше самого слова «вечность»." } },
             { Element.Spark, new[] {
                 "Его можно увидеть только в грозу.",
                 "Он разговаривает на языке молний.",
                 "Его прикосновение оставляет свет.",
-                "Он живёт в промежутке между секундами." } },
+                "Он живёт в промежутке между секундами.",
+                "Счёт его ударов — это счёт времени." } },
         };
 
         static readonly Dictionary<string, ChammikSpecies> _byId;
@@ -93,39 +103,39 @@ namespace Faunaria.Data
         static ChammikCatalog()
         {
             All = new List<ChammikSpecies>();
-            int[] thresholds = MergeRules.CreatureThresholds;
+            int[] tiers = MergeRules.CreatureThresholds;
 
             foreach (Element e in System.Enum.GetValues(typeof(Element)))
             {
-                for (int i = 0; i < thresholds.Length; i++)
+                for (int i = 0; i < tiers.Length; i++)
                 {
                     All.Add(new ChammikSpecies
                     {
-                        Id = SpeciesId(DropKey.Pure(e), thresholds[i]),
+                        Id = SpeciesId(DropKey.Pure(e), tiers[i]),
                         Name = PureNames[e][i],
                         Resource = DropKey.Pure(e),
-                        Threshold = thresholds[i],
-                        Rarity = MergeRules.RarityForMerge(thresholds[i]),
+                        Threshold = tiers[i],
+                        Rarity = MergeRules.RarityForTier(tiers[i]),
                         Description = PureLore[e][i],
                         Mystery = PureMystery[e][i],
                     });
                 }
             }
 
-            // Гибриды: 10 пар x 4 порога (рабочие имена, доработать в Фазе 4).
+            // Гибриды: 10 пар x 5 тиров (рабочие имена-заглушки, доработать в Фазе 4).
             foreach (var pair in AllHybridPairs())
             {
-                for (int i = 0; i < thresholds.Length; i++)
+                for (int i = 0; i < tiers.Length; i++)
                 {
                     string a = pair.Item1.ToString();
                     string b = pair.Item2.ToString();
                     All.Add(new ChammikSpecies
                     {
-                        Id = SpeciesId(DropKey.Of(pair.Item1, pair.Item2), thresholds[i]),
+                        Id = SpeciesId(DropKey.Of(pair.Item1, pair.Item2), tiers[i]),
                         Name = "Гибрид " + a + "-" + b + " " + (i + 1),
                         Resource = DropKey.Of(pair.Item1, pair.Item2),
-                        Threshold = thresholds[i],
-                        Rarity = MergeRules.RarityForMerge(thresholds[i]),
+                        Threshold = tiers[i],
+                        Rarity = MergeRules.RarityForTier(tiers[i]),
                         Description = "Гибрид стихий " + a + " и " + b + ".",
                         Mystery = "Загадка гибрида пока не раскрыта.",
                     });
@@ -144,13 +154,13 @@ namespace Faunaria.Data
                     yield return System.Tuple.Create(all[i], all[j]);
         }
 
-        public static string SpeciesId(DropKey resource, int threshold)
+        public static string SpeciesId(DropKey resource, int tier)
         {
             return (resource.IsHybrid ? "hybrid_" + resource.Hybrid.First + "_" + resource.Hybrid.Second
-                                      : "pure_" + resource.Element) + "_" + threshold;
+                                      : "pure_" + resource.Element) + "_" + tier;
         }
 
         public static ChammikSpecies ById(string id) => _byId.TryGetValue(id, out var s) ? s : null;
-        public static ChammikSpecies Find(DropKey resource, int threshold) => ById(SpeciesId(resource, threshold));
+        public static ChammikSpecies Find(DropKey resource, int tier) => ById(SpeciesId(resource, tier));
     }
 }
