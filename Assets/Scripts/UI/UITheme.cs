@@ -10,59 +10,67 @@ namespace Faunaria.UI
     /// <summary>Палитра темы: поверхности и акценты одного экрана.</summary>
     public sealed class UITheme
     {
-        public Color Back = new Color(0.945f, 0.957f, 0.980f, 1f);
-        public Color BackAccent = new Color(0.855f, 0.895f, 0.965f, 1f);
-        public Color Card = new Color(1f, 1f, 1f, 0.96f);
-        public Color CardRaised = new Color(1f, 1f, 1f, 1f);
-        public Color Sunken = new Color(0.885f, 0.910f, 0.950f, 1f);
-        public Color Stroke = new Color(0.670f, 0.725f, 0.820f, 0.72f);
-        public Color StrokeStrong = new Color(0.340f, 0.410f, 0.550f, 0.90f);
-        public Color Accent = new Color(0.680f, 0.440f, 0.100f, 1f);
-        public Color AccentSoft = new Color(0.985f, 0.935f, 0.820f, 1f);
-        public Color AccentText = new Color(0.105f, 0.080f, 0.035f, 1f);
-        public Color Neon = new Color(0.040f, 0.430f, 0.560f, 1f);
-        public Color NeonDeep = new Color(0.705f, 0.865f, 0.930f, 1f);
-        public Color Text = new Color(0.105f, 0.135f, 0.205f, 1f);
-        public Color TextDim = new Color(0.285f, 0.345f, 0.455f, 1f);
-        public Color TextMute = new Color(0.330f, 0.390f, 0.500f, 1f);
-        public Color Success = new Color(0.060f, 0.460f, 0.280f, 1f);
-        public Color Danger = new Color(0.785f, 0.220f, 0.225f, 1f);
+        // Compatibility theme for existing overlays; use the same visual tokens as Tapai.
+        public Color Back = TapaiPalette.Page;
+        public Color BackAccent = TapaiPalette.PageDeep;
+        public Color Card = TapaiPalette.Card;
+        public Color CardRaised = TapaiPalette.CardWhite;
+        public Color Sunken = TapaiPalette.Track;
+        public Color Stroke = TapaiPalette.Line;
+        public Color StrokeStrong = TapaiPalette.LineStrong;
+        public Color Accent = TapaiPalette.Coral;
+        public Color AccentSoft = TapaiPalette.CoralLight;
+        public Color AccentText = TapaiPalette.CtaInk;
+        public Color Neon = TapaiPalette.Teal;
+        public Color NeonDeep = TapaiPalette.TealLight;
+        public Color Text = TapaiPalette.Ink;
+        public Color TextDim = TapaiPalette.InkSoft;
+        public Color TextMute = TapaiPalette.InkMute;
+        public Color Success = TapaiPalette.Hex("#12745D");
+        public Color Danger = TapaiPalette.Hex("#AE3936");
 
         public static readonly UITheme Root = new UITheme();
 
         public static UITheme Game => Overlay(Root.Accent, Root.Neon, Root.NeonDeep, Root.BackAccent);
 
         public static UITheme Merge => Overlay(
-            new Color(0.055f, 0.400f, 0.475f, 1f),
-            new Color(0.040f, 0.430f, 0.560f, 1f),
-            new Color(0.735f, 0.895f, 0.935f, 1f),
-            new Color(0.815f, 0.915f, 0.950f, 1f));
+            new Color(0.145f, 0.510f, 0.510f, 1f),
+            new Color(0.176f, 0.478f, 0.545f, 1f),
+            new Color(0.855f, 0.925f, 0.925f, 1f),
+            new Color(0.898f, 0.949f, 0.941f, 1f));
 
         public static UITheme Book => Overlay(
-            new Color(0.535f, 0.355f, 0.815f, 1f),
-            new Color(0.555f, 0.425f, 0.865f, 1f),
-            new Color(0.885f, 0.835f, 0.975f, 1f),
-            new Color(0.915f, 0.885f, 0.985f, 1f));
+            new Color(0.573f, 0.443f, 0.729f, 1f),
+            new Color(0.510f, 0.420f, 0.690f, 1f),
+            new Color(0.914f, 0.882f, 0.965f, 1f),
+            new Color(0.945f, 0.925f, 0.976f, 1f));
 
         public static UITheme Laws => Overlay(
-            new Color(0.060f, 0.410f, 0.270f, 1f),
-            new Color(0.060f, 0.460f, 0.280f, 1f),
-            new Color(0.765f, 0.925f, 0.865f, 1f),
-            new Color(0.825f, 0.945f, 0.900f, 1f));
+            new Color(0.400f, 0.510f, 0.290f, 1f),
+            new Color(0.310f, 0.470f, 0.350f, 1f),
+            new Color(0.886f, 0.925f, 0.851f, 1f),
+            new Color(0.925f, 0.945f, 0.890f, 1f));
+
+        /// <summary>Экран «Улучшения»: мягкий шалфей, отличный от Перерождения.</summary>
+        public static UITheme Upgrade => Overlay(
+            new Color(0.184f, 0.490f, 0.431f, 1f),
+            new Color(0.184f, 0.490f, 0.431f, 1f),
+            new Color(0.863f, 0.937f, 0.902f, 1f),
+            new Color(0.898f, 0.949f, 0.918f, 1f));
 
         public static UITheme Debug => Overlay(
-            new Color(0.355f, 0.425f, 0.595f, 1f),
-            new Color(0.385f, 0.525f, 0.735f, 1f),
-            new Color(0.835f, 0.880f, 0.950f, 1f),
-            new Color(0.885f, 0.915f, 0.965f, 1f));
+            new Color(0.420f, 0.435f, 0.470f, 1f),
+            new Color(0.400f, 0.470f, 0.560f, 1f),
+            new Color(0.886f, 0.906f, 0.937f, 1f),
+            new Color(0.918f, 0.929f, 0.953f, 1f));
 
         public static UITheme Overlay(Color accent, Color neon, Color neonDeep, Color backAccent)
         {
             return new UITheme
             {
                 Accent = accent,
-                AccentSoft = Color.Lerp(new Color(0.94f, 0.94f, 0.96f, 1f), accent, 0.18f),
-                AccentText = UIGfx.Luminance(accent) > 0.55f ? new Color(0.05f, 0.06f, 0.08f, 1f) : Color.white,
+                AccentSoft = Color.Lerp(new Color(0.988f, 0.973f, 0.953f, 1f), accent, 0.16f),
+                AccentText = TapaiPalette.CtaInk,
                 Neon = neon,
                 NeonDeep = neonDeep,
                 BackAccent = backAccent,
@@ -75,10 +83,13 @@ namespace Faunaria.UI
     {
         /// <summary>На телефоне интерфейс занимает всю ширину с полями 14 px.</summary>
         // Screen.safeArea uses bottom-left coordinates; IMGUI uses top-left.
+        // В 9:16-превью (F8) GUI.matrix уже масштабирует координаты, поэтому
+        // логической рамкой служит дизайн-размер 360x640.
         public static Rect SafeRect
         {
             get
             {
+                if (UIAnchors.Active) return UIAnchors.LogicalFrame;
                 var safe = Screen.safeArea;
                 if (safe.width <= 0f || safe.height <= 0f) return new Rect(0, 0, Screen.width, Screen.height);
                 return new Rect(safe.x, Screen.height - safe.yMax, safe.width, safe.height);
@@ -130,60 +141,32 @@ namespace Faunaria.UI
         public const int FontCaption = 10;
         public const int FontMicro = 9;
 
+        // Единый набор размеров иконок: не смешиваем 12/16/20/28 в одном слое.
+        public const float IconSm = 16f;   // чипы, подсказки, счётчики
+        public const float IconMd = 20f;   // навигация, шапка
+        public const float IconLg = 28f;   // аватары коллекции
+        public const float IconXl = 56f;   // окно рождения
+
         public static bool Narrow => Layout.IsPhone;
+    }
+
+    /// <summary>Семантические иконки: один набор контурных глифов с общей толщиной штриха.</summary>
+    public enum GlyphId
+    {
+        None = 0,
+        Flame, Water, Wind, Stone, Spark, Hybrid,
+        Drop, Egg, Chammik, Pinnacle,
+        Tap, Blueprint, Book, Rebirth, Sliders,
+        Info, Lock, Check, Warning, Reset,
+        // Экраны и состояния дизайн-системы (UI_UX_SPEC.md §3.4).
+        Gift, Gear, Close, ChevronRight, Sparkle, Sound, Vibration, Motion,
+        Calendar, Clock, Coin, Heart, ArrowRight, Plus, Trophy, Play, Upgrade
     }
 
     /// <summary>Скругления, градиенты и минималистичные иконки.</summary>
     public static class UIGfx
     {
-        const int RoundTexSize = 128;
-        static readonly Dictionary<int, Texture2D> RoundCache = new Dictionary<int, Texture2D>();
-        static readonly List<Texture2D> RoundOrder = new List<Texture2D>();
         static readonly Dictionary<int, Texture2D> GradientCache = new Dictionary<int, Texture2D>();
-
-        static Texture2D RoundWhite(float radiusPx)
-        {
-            int key = Mathf.Clamp(Mathf.RoundToInt(radiusPx), 1, RoundTexSize / 2);
-            if (RoundCache.TryGetValue(key, out var cached) && cached != null) return cached;
-
-            if (RoundOrder.Count > 48)
-            {
-                for (int i = 0; i < 24; i++)
-                {
-                    if (RoundOrder[i] == null) continue;
-                    RoundCache.Remove(Mathf.RoundToInt(RoundOrder[i].height * 0.5f));
-                    Object.Destroy(RoundOrder[i]);
-                    RoundOrder[i] = null;
-                }
-                RoundOrder.RemoveRange(0, 24);
-            }
-
-            int size = RoundTexSize;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-                hideFlags = HideFlags.DontSave,
-            };
-            var px = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float sx = x + 0.5f, sy = y + 0.5f;
-                    float cx = Mathf.Clamp(sx, key, size - key);
-                    float cy = Mathf.Clamp(sy, key, size - key);
-                    float d = Vector2.Distance(new Vector2(sx, sy), new Vector2(cx, cy));
-                    float alpha = Mathf.Clamp01(key + 0.75f - d);
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            RoundCache[key] = tex;
-            RoundOrder.Add(tex);
-            return tex;
-        }
 
         static Texture2D GradientTex(Color top)
         {
@@ -273,71 +256,9 @@ namespace Faunaria.UI
             return _halo;
         }
 
-        /// <summary>Кэш 9-слайсных скруглённых текстур. Ключ = целочисленный радиус (в пикселях исходной текстуры).</summary>
-        static readonly Dictionary<int, Texture2D> RoundWhiteCache = new Dictionary<int, Texture2D>();
-        static readonly List<Texture2D> RoundWhiteOrder = new List<Texture2D>();
 
-        /// <summary>Генерирует (или возвращает из кэша) текстуру скруглённого прямоугольника
-        /// для 9-слайса. Радиус всегда фиксирован в пикселях текстуры, поэтому при растяжении
-        /// углы остаются круглыми, а не «квадратными». Вызывайте с единым радиусом для всех панелей.</summary>
-        static Texture2D RoundWhiteForSlice(int radiusPx)
-        {
-            radiusPx = Mathf.Clamp(radiusPx, 1, RoundTexSize / 2 - 1);
-            if (RoundWhiteCache.TryGetValue(radiusPx, out var cached) && cached != null) return cached;
 
-            if (RoundWhiteOrder.Count > 64)
-            {
-                for (int i = 0; i < 32; i++)
-                {
-                    if (RoundWhiteOrder[i] == null) continue;
-                    RoundWhiteCache.Remove(Mathf.RoundToInt(RoundWhiteOrder[i].height * 0.5f));
-                    Object.Destroy(RoundWhiteOrder[i]);
-                    RoundWhiteOrder[i] = null;
-                }
-                RoundWhiteOrder.RemoveRange(0, 32);
-            }
-
-            int size = RoundTexSize;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-                hideFlags = HideFlags.DontSave,
-            };
-            float r = radiusPx;
-            var px = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float sx = x + 0.5f, sy = y + 0.5f;
-                    float cx = Mathf.Clamp(sx, r, size - r);
-                    float cy = Mathf.Clamp(sy, r, size - r);
-                    float d = Vector2.Distance(new Vector2(sx, sy), new Vector2(cx, cy));
-                    float alpha = Mathf.Clamp01(r + 0.8f - d);
-                    px[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            RoundWhiteCache[radiusPx] = tex;
-            RoundWhiteOrder.Add(tex);
-            return tex;
-        }
-
-        /// <summary>Срез 9-слайса: радиус углов в пикселях текстуры. ВАЖНО: значение slice
-        /// не должно меняться при растяжении панели — иначе углы «квадратятся». Используем
-        /// фиксированный размер кэша (RoundTexSize), а slice всегда равен этому размеру.</summary>
-        public static float Slice(float radius)
-        {
-            // slice задаётся в пикселях исходной текстуры, а не в пикселях экрана.
-            // Для 9-слайса border(left/top) — это половина ширины «угловой» части текстуры.
-            // Мы всегда используем половину текстуры, чтобы при любом растяжении углы
-            // оставались круглыми, а не превращались в прямоугольники.
-            return RoundTexSize * 0.5f;
-        }
-
-        /// <summary>Срез 9-слайса: по фотографиям углов референса радиус ? 1/5 высоты блока.</summary>
+        /// <summary>Радиус панели ограничен половиной высоты блока.</summary>
         public static float RadiusOf(Rect rect, float radius) => Mathf.Min(radius, rect.height * 0.5f);
 
         /// <summary>Мягкая «линза» под карточкой: тень, чтобы блок не выглядел плоским.</summary>
@@ -411,99 +332,484 @@ namespace Faunaria.UI
             GUI.color = saved;
         }
 
-        static Texture2D _ring;
-        static Texture2D Ring()
+        // ===== Иконки: единый контурный набор (без эмодзи, без смешанных заливок) =====
+
+        const int GlyphTexSize = 96;
+        static readonly int[] GlyphBuckets = { 12, 16, 22, 32, 56 };
+        static readonly Dictionary<(GlyphId, int), Texture2D> GlyphCache = new Dictionary<(GlyphId, int), Texture2D>();
+
+        sealed class GlyphShape
         {
-            if (_ring != null) return _ring;
-            const int s = 64;
-            _ring = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
-            var center = new Vector2(s * 0.5f, s * 0.5f);
-            for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++)
-            {
-                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), center);
-                float outer = Mathf.Clamp01(s * 0.5f - d);
-                float inner = Mathf.Clamp01(d - (s * 0.5f - 3.2f));
-                _ring.SetPixel(x, y, new Color(1f, 1f, 1f, outer * inner));
-            }
-            _ring.Apply();
-            return _ring;
+            public readonly List<Vector2[]> Lines = new List<Vector2[]>();
+            public readonly List<Vector3> Circles = new List<Vector3>();
+            public readonly List<Vector3> Dots = new List<Vector3>();
+        }
+        static readonly Dictionary<GlyphId, GlyphShape> ShapeCache = new Dictionary<GlyphId, GlyphShape>();
+
+        static Vector2 P(float x, float y) => new Vector2(x, y);
+
+        static Vector2[] Path(params float[] xy)
+        {
+            var pts = new Vector2[xy.Length / 2];
+            for (int i = 0; i < pts.Length; i++) pts[i] = P(xy[i * 2], xy[i * 2 + 1]);
+            return pts;
         }
 
-        static Texture2D _triangle;
-        static Texture2D Triangle()
+        static Vector2[] RingPath(float cx, float cy, float rx, float ry, int segments = 20)
         {
-            if (_triangle != null) return _triangle;
-            const int s = 64;
-            _triangle = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
-            for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++)
+            var pts = new Vector2[segments + 1];
+            for (int i = 0; i <= segments; i++)
             {
-                float t = (y + 0.5f) / s;                       // 1 — вершина
-                float half = (1f - t) * 0.5f * s * 0.86f;
-                float dx = Mathf.Abs(x + 0.5f - s * 0.5f);
-                float alpha = Mathf.Clamp01(half - dx + 0.75f) * Mathf.Clamp01((t - 0.08f) * 40f);
-                _triangle.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                float a = i / (float)segments * Mathf.PI * 2f;
+                pts[i] = P(cx + Mathf.Cos(a) * rx, cy + Mathf.Sin(a) * ry);
             }
-            _triangle.Apply();
-            return _triangle;
+            return pts;
         }
 
-        static Texture2D _diamond;
-        static Texture2D Diamond()
+        static Vector2[] ArcPath(float cx, float cy, float r, float degStart, float degEnd, int segments = 12)
         {
-            if (_diamond != null) return _diamond;
-            const int s = 64;
-            _diamond = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
-            for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++)
+            var pts = new Vector2[segments + 1];
+            for (int i = 0; i <= segments; i++)
             {
-                float dx = Mathf.Abs(x + 0.5f - s * 0.5f);
-                float dy = Mathf.Abs(y + 0.5f - s * 0.5f);
-                float alpha = Mathf.Clamp01(s * 0.5f - (dx + dy) + 0.75f);
-                _diamond.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                float a = Mathf.Lerp(degStart, degEnd, i / (float)segments) * Mathf.Deg2Rad;
+                pts[i] = P(cx + Mathf.Cos(a) * r, cy + Mathf.Sin(a) * r);
             }
-            _diamond.Apply();
-            return _diamond;
+            return pts;
         }
 
-        static Texture2D _drop;
-        /// <summary>Иконка капли (стихия воды) — заменяет эмодзи в шапке.</summary>
-        public static Texture2D Drop()
+        static Vector2[] HexPath(float r)
         {
-            if (_drop != null) return _drop;
-            const int s = 64;
-            _drop = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
-            for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++)
+            var pts = new Vector2[7];
+            for (int i = 0; i < 6; i++)
             {
-                float u = (x + 0.5f) / s - 0.5f;
-                float v = (y + 0.5f) / s;                     // 1 — низ (круглая часть)
-                float r = 0.30f;
-                float cy = 0.62f;
-                float dCircle = Mathf.Sqrt(u * u / (r * r) + (v - cy) * (v - cy) / (r * r));
-                float halfWidth = Mathf.Clamp01((cy - v) / cy) * r * 2.6f;
-                float tail = v > cy ? 0f : Mathf.Clamp01(1f - Mathf.Abs(u) / Mathf.Max(0.0001f, halfWidth));
-                float a = Mathf.Clamp01((1f - dCircle) * s * 0.5f);
-                a = Mathf.Max(a, Mathf.Clamp01(tail * s * 0.06f));
-                _drop.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                float a = -Mathf.PI * 0.5f + i * Mathf.PI / 3f;
+                pts[i] = P(0.5f + Mathf.Cos(a) * r, 0.5f + Mathf.Sin(a) * r);
             }
-            _drop.Apply();
-            return _drop;
+            pts[6] = pts[0];
+            return pts;
         }
 
-        public static void HasDropGlyph(Rect rect, Color color)
+        static Vector2[] StarPath(int points, float outer, float inner)
         {
+            var pts = new Vector2[points * 2 + 1];
+            for (int i = 0; i < points * 2; i++)
+            {
+                float a = -Mathf.PI * 0.5f + i * Mathf.PI / points;
+                float rr = (i & 1) == 0 ? outer : inner;
+                pts[i] = P(0.5f + Mathf.Cos(a) * rr, 0.5f + Mathf.Sin(a) * rr);
+            }
+            pts[points * 2] = pts[0];
+            return pts;
+        }
+
+        static void Shapes(GlyphId id, List<Vector2[]> lines, List<Vector3> circles, List<Vector3> dots)
+        {
+            switch (id)
+            {
+                case GlyphId.Flame:
+                    // Язык пламени: острый верх, волнистые бока и внутренний язычок.
+                    lines.Add(Path(0.50f, 0.06f, 0.40f, 0.24f, 0.31f, 0.39f, 0.28f, 0.55f,
+                        0.27f, 0.70f, 0.35f, 0.83f, 0.50f, 0.90f, 0.65f, 0.83f, 0.73f, 0.70f,
+                        0.72f, 0.55f, 0.69f, 0.39f, 0.60f, 0.24f, 0.50f, 0.06f));
+                    lines.Add(Path(0.50f, 0.42f, 0.42f, 0.58f, 0.44f, 0.72f, 0.50f, 0.79f,
+                        0.56f, 0.72f, 0.58f, 0.58f, 0.50f, 0.42f));
+                    break;
+
+                case GlyphId.Water:
+                    for (int row = 0; row < 3; row++)
+                    {
+                        float baseY = 0.30f + row * 0.20f;
+                        float phase = row == 2 ? Mathf.PI : 0f;
+                        var pts = new Vector2[9];
+                        for (int i = 0; i < 9; i++)
+                        {
+                            float x = 0.12f + i * 0.095f;
+                            float y = baseY + (row == 1 ? 0f : 0.045f * Mathf.Sin(i * Mathf.PI * 0.5f + phase));
+                            pts[i] = P(x, y);
+                        }
+                        lines.Add(pts);
+                    }
+                    break;
+
+                case GlyphId.Wind:
+                    lines.Add(Path(0.14f, 0.30f, 0.66f, 0.30f, 0.78f, 0.42f, 0.66f, 0.42f));
+                    lines.Add(Path(0.20f, 0.50f, 0.82f, 0.50f));
+                    lines.Add(Path(0.14f, 0.70f, 0.66f, 0.70f, 0.78f, 0.58f, 0.66f, 0.58f));
+                    break;
+
+                case GlyphId.Stone:
+                    lines.Add(HexPath(0.40f));
+                    lines.Add(Path(0.5f, 0.10f, 0.35f, 0.44f, 0.5f, 0.90f));
+                    lines.Add(Path(0.5f, 0.10f, 0.65f, 0.44f, 0.5f, 0.90f));
+                    break;
+
+                case GlyphId.Spark:
+                    // Молния: зигзаг-разряд, не звезда (звезда зарезервирована за Pinnacle).
+                    lines.Add(Path(0.56f, 0.06f, 0.30f, 0.54f, 0.47f, 0.54f, 0.40f, 0.92f,
+                        0.70f, 0.44f, 0.53f, 0.44f, 0.56f, 0.06f));
+                    break;
+
+                case GlyphId.Hybrid:
+                    circles.Add(new Vector3(0.36f, 0.5f, 0.26f));
+                    circles.Add(new Vector3(0.64f, 0.5f, 0.26f));
+                    break;
+
+                case GlyphId.Drop:
+                    lines.Add(Path(0.5f, 0.08f, 0.684f, 0.416f));
+                    lines.Add(ArcPath(0.5f, 0.60f, 0.26f, -45f, 225f, 16));
+                    lines.Add(Path(0.316f, 0.416f, 0.5f, 0.08f));
+                    break;
+
+                case GlyphId.Egg:
+                    lines.Add(RingPath(0.5f, 0.5f, 0.27f, 0.36f, 20));
+                    dots.Add(new Vector3(0.40f, 0.50f, 0.035f));
+                    dots.Add(new Vector3(0.50f, 0.50f, 0.035f));
+                    dots.Add(new Vector3(0.60f, 0.50f, 0.035f));
+                    break;
+
+                case GlyphId.Chammik:
+                    circles.Add(new Vector3(0.5f, 0.5f, 0.38f));
+                    dots.Add(new Vector3(0.38f, 0.44f, 0.055f));
+                    dots.Add(new Vector3(0.62f, 0.44f, 0.055f));
+                    lines.Add(ArcPath(0.5f, 0.54f, 0.16f, 20f, 160f, 10));
+                    break;
+
+                case GlyphId.Pinnacle:
+                    lines.Add(StarPath(5, 0.44f, 0.19f));
+                    dots.Add(new Vector3(0.5f, 0.5f, 0.06f));
+                    break;
+
+                case GlyphId.Tap:
+                    // Original pointer silhouette, not a generic target badge.
+                    lines.Add(Path(0.42f, 0.53f, 0.42f, 0.16f, 0.46f, 0.10f, 0.52f, 0.10f,
+                        0.57f, 0.16f, 0.57f, 0.42f, 0.66f, 0.38f, 0.74f, 0.43f,
+                        0.82f, 0.43f, 0.88f, 0.51f, 0.87f, 0.70f, 0.77f, 0.88f,
+                        0.50f, 0.91f, 0.37f, 0.80f, 0.18f, 0.58f, 0.17f, 0.51f,
+                        0.22f, 0.46f, 0.28f, 0.47f, 0.42f, 0.61f));
+                    lines.Add(Path(0.15f, 0.25f, 0.24f, 0.31f));
+                    lines.Add(Path(0.27f, 0.09f, 0.31f, 0.20f));
+                    break;
+
+                case GlyphId.Blueprint:
+                    lines.Add(Path(0.14f, 0.14f, 0.44f, 0.14f, 0.44f, 0.44f, 0.14f, 0.44f, 0.14f, 0.14f));
+                    lines.Add(Path(0.56f, 0.14f, 0.86f, 0.14f, 0.86f, 0.44f, 0.56f, 0.44f, 0.56f, 0.14f));
+                    lines.Add(Path(0.14f, 0.56f, 0.44f, 0.56f, 0.44f, 0.86f, 0.14f, 0.86f, 0.14f, 0.56f));
+                    lines.Add(Path(0.56f, 0.56f, 0.86f, 0.56f, 0.86f, 0.86f, 0.56f, 0.86f, 0.56f, 0.56f));
+                    break;
+
+                case GlyphId.Book:
+                    lines.Add(Path(0.5f, 0.24f, 0.14f, 0.18f, 0.14f, 0.78f, 0.5f, 0.82f, 0.86f, 0.78f, 0.86f, 0.18f, 0.5f, 0.24f));
+                    lines.Add(Path(0.5f, 0.24f, 0.5f, 0.82f));
+                    lines.Add(Path(0.22f, 0.38f, 0.42f, 0.40f));
+                    lines.Add(Path(0.58f, 0.40f, 0.78f, 0.38f));
+                    lines.Add(Path(0.22f, 0.62f, 0.42f, 0.64f));
+                    lines.Add(Path(0.58f, 0.64f, 0.78f, 0.62f));
+                    break;
+
+                case GlyphId.Rebirth:
+                    lines.Add(ArcPath(0.5f, 0.5f, 0.32f, 10f, 170f, 10));
+                    lines.Add(ArcPath(0.5f, 0.5f, 0.32f, 190f, 350f, 10));
+                    for (int k = 0; k < 2; k++)
+                    {
+                        float a = (170f + k * 180f) * Mathf.Deg2Rad;
+                        float c = Mathf.Cos(a), s = Mathf.Sin(a);
+                        lines.Add(Path(0.5f + c * 0.32f, 0.5f + s * 0.32f, 0.5f + Mathf.Cos(a - 0.7f) * 0.20f, 0.5f + Mathf.Sin(a - 0.7f) * 0.20f));
+                        lines.Add(Path(0.5f + c * 0.32f, 0.5f + s * 0.32f, 0.5f + Mathf.Cos(a + 0.7f) * 0.20f, 0.5f + Mathf.Sin(a + 0.7f) * 0.20f));
+                    }
+                    break;
+
+                case GlyphId.Sliders:
+                    lines.Add(Path(0.14f, 0.28f, 0.86f, 0.28f));
+                    lines.Add(Path(0.14f, 0.50f, 0.86f, 0.50f));
+                    lines.Add(Path(0.14f, 0.72f, 0.86f, 0.72f));
+                    dots.Add(new Vector3(0.36f, 0.28f, 0.075f));
+                    dots.Add(new Vector3(0.64f, 0.50f, 0.075f));
+                    dots.Add(new Vector3(0.44f, 0.72f, 0.075f));
+                    break;
+
+                case GlyphId.Info:
+                    circles.Add(new Vector3(0.5f, 0.5f, 0.36f));
+                    lines.Add(Path(0.5f, 0.34f, 0.5f, 0.60f));
+                    dots.Add(new Vector3(0.5f, 0.70f, 0.055f));
+                    break;
+
+                case GlyphId.Lock:
+                    // Замок: дужка сверху, корпус и замочная скважина.
+                    lines.Add(ArcPath(0.5f, 0.44f, 0.17f, 180f, 360f, 10));
+                    lines.Add(Path(0.33f, 0.44f, 0.33f, 0.50f));
+                    lines.Add(Path(0.67f, 0.44f, 0.67f, 0.50f));
+                    lines.Add(Path(0.24f, 0.46f, 0.76f, 0.46f, 0.76f, 0.86f, 0.24f, 0.86f, 0.24f, 0.46f));
+                    dots.Add(new Vector3(0.5f, 0.62f, 0.055f));
+                    lines.Add(Path(0.5f, 0.62f, 0.5f, 0.75f));
+                    break;
+
+                case GlyphId.Check:
+                    circles.Add(new Vector3(0.5f, 0.5f, 0.36f));
+                    lines.Add(Path(0.32f, 0.51f, 0.45f, 0.64f, 0.68f, 0.36f));
+                    break;
+
+                case GlyphId.Warning:
+                    lines.Add(Path(0.5f, 0.10f, 0.92f, 0.84f, 0.08f, 0.84f, 0.5f, 0.10f));
+                    lines.Add(Path(0.5f, 0.38f, 0.5f, 0.62f));
+                    dots.Add(new Vector3(0.5f, 0.72f, 0.045f));
+                    break;
+
+                case GlyphId.Reset:
+                    lines.Add(ArcPath(0.5f, 0.5f, 0.32f, -40f, 250f, 14));
+                    for (int k = -1; k <= 1; k += 2)
+                    {
+                        float a = -40f * Mathf.Deg2Rad;
+                        lines.Add(Path(0.5f + Mathf.Cos(a) * 0.32f, 0.5f + Mathf.Sin(a) * 0.32f,
+                            0.5f + Mathf.Cos(a + k * 0.65f) * 0.20f, 0.5f + Mathf.Sin(a + k * 0.65f) * 0.20f));
+                    }
+                    dots.Add(new Vector3(0.5f, 0.5f, 0.05f));
+                    break;
+
+                // ===== Новые контурные глифы: тот же стиль, ~2px, без эмодзи =====
+
+                case GlyphId.Gift:
+                    lines.Add(Path(0.14f, 0.40f, 0.86f, 0.40f, 0.86f, 0.86f, 0.14f, 0.86f, 0.14f, 0.40f));
+                    lines.Add(Path(0.14f, 0.40f, 0.20f, 0.24f, 0.80f, 0.24f, 0.86f, 0.40f));
+                    lines.Add(Path(0.5f, 0.24f, 0.5f, 0.86f));
+                    lines.Add(ArcPath(0.38f, 0.24f, 0.12f, 180f, 350f, 8));
+                    lines.Add(ArcPath(0.62f, 0.24f, 0.12f, 190f, 360f, 8));
+                    break;
+
+                case GlyphId.Gear:
+                    lines.Add(RingPath(0.5f, 0.5f, 0.20f, 0.20f, 16));
+                    circles.Add(new Vector3(0.5f, 0.5f, 0.10f));
+                    for (int k = 0; k < 8; k++)
+                    {
+                        float a = k * Mathf.PI * 0.25f;
+                        float c = Mathf.Cos(a), s = Mathf.Sin(a);
+                        lines.Add(Path(0.5f + c * 0.20f, 0.5f + s * 0.20f,
+                            0.5f + c * 0.38f, 0.5f + s * 0.38f));
+                    }
+                    break;
+
+                case GlyphId.Close:
+                    lines.Add(Path(0.26f, 0.26f, 0.74f, 0.74f));
+                    lines.Add(Path(0.74f, 0.26f, 0.26f, 0.74f));
+                    break;
+
+                case GlyphId.ChevronRight:
+                    lines.Add(Path(0.40f, 0.22f, 0.68f, 0.50f, 0.40f, 0.78f));
+                    break;
+
+                case GlyphId.Sparkle:
+                    lines.Add(StarPath(4, 0.42f, 0.13f));
+                    dots.Add(new Vector3(0.82f, 0.20f, 0.045f));
+                    dots.Add(new Vector3(0.20f, 0.80f, 0.045f));
+                    break;
+
+                case GlyphId.Sound:
+                    lines.Add(Path(0.14f, 0.40f, 0.30f, 0.40f, 0.46f, 0.22f, 0.46f, 0.78f, 0.30f, 0.60f, 0.14f, 0.60f, 0.14f, 0.40f));
+                    lines.Add(ArcPath(0.46f, 0.5f, 0.20f, -60f, 60f, 8));
+                    lines.Add(ArcPath(0.46f, 0.5f, 0.32f, -55f, 55f, 10));
+                    break;
+
+                case GlyphId.Vibration:
+                    lines.Add(Path(0.30f, 0.22f, 0.30f, 0.78f));
+                    lines.Add(Path(0.70f, 0.22f, 0.70f, 0.78f));
+                    lines.Add(Path(0.42f, 0.30f, 0.58f, 0.30f, 0.58f, 0.70f, 0.42f, 0.70f, 0.42f, 0.30f));
+                    lines.Add(Path(0.10f, 0.38f, 0.20f, 0.38f));
+                    lines.Add(Path(0.80f, 0.38f, 0.90f, 0.38f));
+                    lines.Add(Path(0.10f, 0.62f, 0.20f, 0.62f));
+                    lines.Add(Path(0.80f, 0.62f, 0.90f, 0.62f));
+                    break;
+
+                case GlyphId.Motion:
+                    lines.Add(ArcPath(0.5f, 0.5f, 0.30f, 200f, 340f, 10));
+                    lines.Add(Path(0.5f + Mathf.Cos(200f * Mathf.Deg2Rad) * 0.30f,
+                        0.5f + Mathf.Sin(200f * Mathf.Deg2Rad) * 0.30f,
+                        0.5f + Mathf.Cos(170f * Mathf.Deg2Rad) * 0.18f,
+                        0.5f + Mathf.Sin(170f * Mathf.Deg2Rad) * 0.18f));
+                    lines.Add(Path(0.24f, 0.5f, 0.76f, 0.5f));
+                    break;
+
+                case GlyphId.Calendar:
+                    lines.Add(Path(0.16f, 0.26f, 0.84f, 0.26f, 0.84f, 0.86f, 0.16f, 0.86f, 0.16f, 0.26f));
+                    lines.Add(Path(0.16f, 0.44f, 0.84f, 0.44f));
+                    lines.Add(Path(0.32f, 0.16f, 0.32f, 0.34f));
+                    lines.Add(Path(0.68f, 0.16f, 0.68f, 0.34f));
+                    dots.Add(new Vector3(0.36f, 0.62f, 0.045f));
+                    dots.Add(new Vector3(0.50f, 0.62f, 0.045f));
+                    dots.Add(new Vector3(0.64f, 0.62f, 0.045f));
+                    break;
+
+                case GlyphId.Clock:
+                    circles.Add(new Vector3(0.5f, 0.5f, 0.36f));
+                    lines.Add(Path(0.5f, 0.5f, 0.5f, 0.26f));
+                    lines.Add(Path(0.5f, 0.5f, 0.68f, 0.58f));
+                    break;
+
+                case GlyphId.Coin:
+                    circles.Add(new Vector3(0.5f, 0.5f, 0.36f));
+                    circles.Add(new Vector3(0.5f, 0.5f, 0.26f));
+                    break;
+
+                case GlyphId.Heart:
+                    lines.Add(Path(0.5f, 0.84f, 0.20f, 0.52f, 0.20f, 0.34f, 0.34f, 0.22f, 0.50f, 0.36f,
+                        0.66f, 0.22f, 0.80f, 0.34f, 0.80f, 0.52f, 0.5f, 0.84f));
+                    break;
+
+                case GlyphId.ArrowRight:
+                    lines.Add(Path(0.16f, 0.5f, 0.80f, 0.5f));
+                    lines.Add(Path(0.62f, 0.32f, 0.80f, 0.5f, 0.62f, 0.68f));
+                    break;
+
+                case GlyphId.Plus:
+                    lines.Add(Path(0.5f, 0.20f, 0.5f, 0.80f));
+                    lines.Add(Path(0.20f, 0.5f, 0.80f, 0.5f));
+                    break;
+
+                case GlyphId.Trophy:
+                    lines.Add(Path(0.32f, 0.20f, 0.68f, 0.20f, 0.68f, 0.48f, 0.60f, 0.62f, 0.40f, 0.62f, 0.32f, 0.48f, 0.32f, 0.20f));
+                    lines.Add(Path(0.32f, 0.30f, 0.18f, 0.30f, 0.18f, 0.44f, 0.32f, 0.48f));
+                    lines.Add(Path(0.68f, 0.30f, 0.82f, 0.30f, 0.82f, 0.44f, 0.68f, 0.48f));
+                    lines.Add(Path(0.5f, 0.62f, 0.5f, 0.78f));
+                    lines.Add(Path(0.34f, 0.82f, 0.66f, 0.82f));
+                    break;
+
+                case GlyphId.Play:
+                    lines.Add(Path(0.36f, 0.22f, 0.36f, 0.78f, 0.78f, 0.5f, 0.36f, 0.22f));
+                    break;
+
+                case GlyphId.Upgrade:
+                    lines.Add(Path(0.5f, 0.14f, 0.5f, 0.78f));
+                    lines.Add(Path(0.30f, 0.34f, 0.5f, 0.14f, 0.70f, 0.34f));
+                    lines.Add(Path(0.22f, 0.84f, 0.78f, 0.84f));
+                    break;
+            }
+        }
+
+        static GlyphShape ShapeOf(GlyphId id)
+        {
+            if (ShapeCache.TryGetValue(id, out var cached)) return cached;
+            var shape = new GlyphShape();
+            Shapes(id, shape.Lines, shape.Circles, shape.Dots);
+            ShapeCache[id] = shape;
+            return shape;
+        }
+
+        static float SegDist(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float len2 = ab.x * ab.x + ab.y * ab.y;
+            float t = len2 > 1e-9f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2) : 0f;
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        /// <summary>Покрытие глифа в точке (u,v) единичного квадрата; v = 0 — верх.</summary>
+        /// <remarks>Чистая функция без Unity-текстур: используется и для рендера, и для проверки иконок.</remarks>
+        public static float GlyphCoverage(GlyphId id, float u, float v, float halfStroke)
+        {
+            if (id == GlyphId.None) return 0f;
+            var shape = ShapeOf(id);
+            var p = new Vector2(u, v);
+            float best = 10f;
+            for (int i = 0; i < shape.Lines.Count; i++)
+            {
+                var path = shape.Lines[i];
+                for (int j = 0; j + 1 < path.Length; j++)
+                    best = Mathf.Min(best, SegDist(p, path[j], path[j + 1]));
+            }
+            for (int i = 0; i < shape.Circles.Count; i++)
+            {
+                var c = shape.Circles[i];
+                best = Mathf.Min(best, Mathf.Abs(Vector2.Distance(p, P(c.x, c.y)) - c.z));
+            }
+            float alpha = Mathf.Clamp01((halfStroke - best) * GlyphTexSize + 0.5f);
+            for (int i = 0; i < shape.Dots.Count; i++)
+            {
+                var d = shape.Dots[i];
+                float dd = Vector2.Distance(p, P(d.x, d.y));
+                alpha = Mathf.Max(alpha, Mathf.Clamp01((d.z - dd) * GlyphTexSize + 0.5f));
+            }
+            return alpha;
+        }
+
+        static int BucketOf(float size)
+        {
+            int best = GlyphBuckets[0];
+            float delta = float.MaxValue;
+            for (int i = 0; i < GlyphBuckets.Length; i++)
+            {
+                float d = Mathf.Abs(GlyphBuckets[i] - size);
+                if (d < delta) { delta = d; best = GlyphBuckets[i]; }
+            }
+            return best;
+        }
+
+        static Texture2D GlyphTexture(GlyphId id, int bucket)
+        {
+            var key = (id, bucket);
+            if (GlyphCache.TryGetValue(key, out var cached) && cached != null) return cached;
+            float halfStroke = Mathf.Clamp(1f / bucket, 0.018f, 0.10f);
+            var tex = new Texture2D(GlyphTexSize, GlyphTexSize, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.DontSave,
+            };
+            var px = new Color32[GlyphTexSize * GlyphTexSize];
+            for (int y = 0; y < GlyphTexSize; y++)
+            for (int x = 0; x < GlyphTexSize; x++)
+            {
+                float u = (x + 0.5f) / GlyphTexSize;
+                // Shapes use top-left UI coordinates; texture pixels start at bottom-left.
+                float v = 1f - (y + 0.5f) / GlyphTexSize;
+                float a = GlyphCoverage(id, u, v, halfStroke);
+                px[y * GlyphTexSize + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            GlyphCache[key] = tex;
+            return tex;
+        }
+
+        /// <summary>
+        /// Иконка: rich-ассет из Assets/Art/Icons (в собственных цветах) либо
+        /// проверенный SDF-контур ~2px. На размерах &lt;20pxrich теряет детали —
+        /// там всегда контур. Контур тонируется color; rich — нет (он уже цветной).
+        /// </summary>
+        public static void Glyph(Rect rect, Color color, GlyphId id = GlyphId.Info)
+        {
+            if (id == GlyphId.None || rect.width <= 0f || rect.height <= 0f) return;
+            float size = Mathf.Min(rect.width, rect.height);
+
+            // Порог 20px проверен живым рендером: на 16px пузырь-подложка
+            // превращается в грязное пятно и теряет контраст. Мелкие чипы,
+            // шапка и точки прогресса остаются контурными; ключевые иконки
+            // (навигация, CTA, модалки, редкости) рисуются увеличенными.
+            Texture2D rich = size >= 20f ? UIIconLoader.Get(id) : null;
             var saved = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(rect, Drop(), ScaleMode.ScaleToFit, true);
+            if (rich != null)
+            {
+                // Ассет многоцветный: красить в color нельзя, иначе пастели
+                // превратятся в монохром. GUI.color сбрасываем в белый.
+                GUI.color = Color.white;
+                GUI.DrawTexture(rect, rich, ScaleMode.ScaleToFit, true);
+            }
+            else
+            {
+                var tex = GlyphTexture(id, BucketOf(size));
+                GUI.color = color;
+                GUI.DrawTexture(rect, tex, ScaleMode.ScaleToFit, true);
+            }
             GUI.color = saved;
         }
 
-        /// <summary>Минималистичная «руническая» иконка вместо эмодзи: кольцо, ромб или треугольник.</summary>
-        public static void Glyph(Rect rect, Color color, int kind = 0)
+        /// <summary>
+        /// Принудительно контурная иконка для залитых цветных элементов
+        /// (ячейки мерж-поля, призрак драга, золотой круг CTA): rich-ассет
+        /// имеет собственную подложку и поверх заливки смотрелся бы наклейкой.
+        /// </summary>
+        public static void GlyphContour(Rect rect, Color color, GlyphId id)
         {
-            var tex = kind == 1 ? Triangle() : (kind == 2 ? Diamond() : Ring());
+            if (id == GlyphId.None || rect.width <= 0f || rect.height <= 0f) return;
+            float size = Mathf.Min(rect.width, rect.height);
+            var tex = GlyphTexture(id, BucketOf(size));
             var saved = GUI.color;
             GUI.color = color;
             GUI.DrawTexture(rect, tex, ScaleMode.ScaleToFit, true);
@@ -512,11 +818,24 @@ namespace Faunaria.UI
 
         public static void Label(Rect rect, string text, GUIStyle style, Color color, TextAnchor align = TextAnchor.MiddleLeft)
         {
+            // GUIStyles are cached by TapaiFont. Never leak a temporary colour or
+            // alignment into the next label drawn with the same cached style.
             var saved = style.normal.textColor;
+            var savedHover = style.hover.textColor;
+            var savedActive = style.active.textColor;
+            var savedFocused = style.focused.textColor;
+            var savedAlignment = style.alignment;
             style.normal.textColor = color;
+            style.hover.textColor = color;
+            style.active.textColor = color;
+            style.focused.textColor = color;
             style.alignment = align;
             GUI.Label(rect, text, style);
             style.normal.textColor = saved;
+            style.hover.textColor = savedHover;
+            style.active.textColor = savedActive;
+            style.focused.textColor = savedFocused;
+            style.alignment = savedAlignment;
         }
     }
 }

@@ -6,12 +6,35 @@ namespace Faunaria.UI
 {
     public class DebugScreen : ScreenBase
     {
-        public override string Title => "Debug";
-        public override int IconKind => 2;
+        public override string Title => "Отладка";
+        public override GlyphId IconKind => GlyphId.Sliders;
 
         protected override UITheme Theme => UITheme.Debug;
         protected override string Subtitle => "Панель разработчика";
         protected override string Hint => "Только для разработки и балансировки";
+
+        Vector2 _scroll;
+
+        /// <summary>
+        /// Новый ScreenBase рисует только DrawTapai. Раньше DebugScreen
+        /// переопределял старый DrawContent, поэтому F9 переключал на пустой
+        /// экран. Оборачиваем прежние GUILayout-инструменты в текущий canvas.
+        /// </summary>
+        protected override void DrawTapai(GameController gc)
+        {
+            var body = TapaiBlocks.Header(gc, "ОТЛАДКА · F9", GlyphId.Sliders, TapaiPalette.Purple);
+            var view = new Rect(body.x, body.y, body.width, Mathf.Max(0f, TapaiBlocks.NavTop - body.y - 8f));
+            var content = new Rect(0f, 0f, Mathf.Max(1f, view.width - 2f), 920f);
+
+            _scroll = GUI.BeginScrollView(view, _scroll, content, false, false,
+                GUIStyle.none, GUIStyle.none);
+            GUILayout.BeginArea(new Rect(0f, 0f, content.width, content.height));
+            DrawContent(gc);
+            GUILayout.EndArea();
+            GUI.EndScrollView();
+
+            TapaiBlocks.Nav(-1, GameUI.GoTo);
+        }
 
         protected override void DrawContent(GameController gc)
         {
@@ -25,7 +48,7 @@ namespace Faunaria.UI
                 SectionLabel("Быстрые действия", t);
                 GUILayout.Space(Tokens.Space2);
                 GUILayout.BeginHorizontal();
-                if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "+10 капель", t, radius: 22f))
+                if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "+10 яиц", t, radius: 22f))
                     GiveDrops(gc, DropKey.Pure(Element.Flame), 10);
                 GUILayout.Space(Tokens.Space2);
                 if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "+10 гибрид", t, radius: 22f))
@@ -57,28 +80,10 @@ namespace Faunaria.UI
 
             Card(t, () =>
             {
-                SectionLabel("Триггеры событий", t);
+                SectionLabel("Забег", t);
                 GUILayout.Space(Tokens.Space2);
                 GUILayout.BeginHorizontal();
-                if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "Бомба", t, radius: 22f))
-                {
-                    tap.Bombs.Add(Element.Flame);
-                    gc.Save();
-                }
-                GUILayout.Space(Tokens.Space2);
-                if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "Последовательность", t, radius: 22f))
-                {
-                    tap.SequenceEvent = new SequenceEvent();
-                    tap.SequenceEvent.Pattern.Add(Element.Flame);
-                    tap.SequenceEvent.Pattern.Add(Element.Spring);
-                    tap.SequenceEvent.Pattern.Add(Element.Flame);
-                    gc.Save();
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Space(Tokens.Space2);
-                GUILayout.BeginHorizontal();
-                if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "Мгновенный сброс", t, radius: 22f))
+                if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "Перерождение", t, radius: 22f))
                     gc.Reset();
                 GUILayout.Space(Tokens.Space2);
                 if (UIStyles.SoftButton(GUILayoutUtility.GetRect(w, 44f, GUILayout.Width(w), GUILayout.Height(44f)), "Очистить сейв", t, radius: 22f))
@@ -96,17 +101,16 @@ namespace Faunaria.UI
             {
                 SectionLabel("Состояние", t);
                 GUILayout.Space(Tokens.Space2);
-                Row("Капель всего", tap.TotalDrops.ToString(), t);
+                Row("Яиц всего", tap.TotalDrops.ToString(), t);
                 Row("Мержей всего", gc.Progress.Merge.TotalMerges.ToString(), t);
                 Row("Чаммиков найдено", gc.Progress.DiscoveredCount.ToString(), t);
                 Row("Очки сброса", meta.ResetPoints.ToString(), t);
                 Row("Сбросов", meta.TotalResets.ToString(), t);
-                Row("Замедление", "?" + tap.SlowdownFactor.ToString("F2"), t);
-                Row("Активные стихии", string.Join(", ", tap.ActiveElements), t);
+                Row("Стихии", string.Join(", ", tap.UnlockedElements), t);
             });
 
             GUILayout.Space(Tokens.Space3);
-            HintPill(t, "F9 — вернуться к игре · «Очистить сейв» удаляет прогресс полностью");
+            HintPill(t, "F9 — вернуться к игре · «Очистить сейв» удаляет прогресс полностью", t.Danger, GlyphId.Warning);
         }
 
         static void Row(string label, string value, UITheme t)

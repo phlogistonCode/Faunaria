@@ -1,5 +1,3 @@
-// Фаунария — экран синтеза (UI, референсный стиль).
-// Поле мержа с drag-and-drop, «таблетки» капель и стеклянная карточка рождения Чаммика.
 using System.Collections.Generic;
 using Faunaria.Core;
 using Faunaria.Data;
@@ -10,410 +8,328 @@ namespace Faunaria.UI
     public class MergeScreen : ScreenBase
     {
         public override string Title => "Чертёж";
-        public override int IconKind => 1;
+        public override GlyphId IconKind => GlyphId.Blueprint;
 
-        bool _birthWindow;
-        string _birthSpeciesId;
-
-        // Drag-and-drop состояние.
+        DropKey? _egg;
+        Vector2Int? _selected;
+        Vector2Int? _pressed;
+        Vector2 _pressAt;
         bool _dragging;
-        int _dragFromX = -1, _dragFromY = -1;
-        MergeNode _dragNode;
-        int _hoverX = -1, _hoverY = -1;
+        bool _reserveSelected;
+        bool _confirmRemoval;
+        int _knownCapacity;
+        Rect _grid;
+        float _size;
+        const float CellGap = 8f;
 
-        Rect _gridRect;
-        float _cellSize = 70f;
-        float _cellGap = 6f;
-
-        static readonly Dictionary<Element, string> ElementNames = new Dictionary<Element, string>
+        protected override void DrawTapai(GameController gc)
         {
-            { Element.Flame, "Пламя" }, { Element.Spring, "Вода" }, { Element.Wind, "Ветер" },
-            { Element.Stone, "Камень" }, { Element.Spark, "Молния" },
-        };
-
-        protected override UITheme Theme => UITheme.Merge;
-
-        protected override string Subtitle
-        {
-            get
+            var body = TapaiBlocks.Header(gc, "Чертёж", GlyphId.Blueprint, TapaiPalette.Teal);
+            var field = gc.Progress.Merge;
+            if (_knownCapacity != field.UnlockedCells)
             {
-                var gc = GameController.Instance;
-                var merge = gc != null ? gc.Progress.Merge : null;
-                return merge != null ? "Мерж · " + merge.Width + "?" + merge.Height : "Мерж";
+                ClearSelection();
+                _knownCapacity = field.UnlockedCells;
             }
-        }
 
-        protected override string Hint => "Соединяйте одинаковые капли: 1 + 1 = 2";
-
-        float InnerWidth => Layout.ColumnWidth - 36f;
-
-        protected override void DrawContent(GameController gc)
-        {
-            var merge = gc.Progress.Merge;
-            var t = Theme;
-
-            if (gc.PendingBirthSpeciesId != null && !_birthWindow)
+            if (!_egg.HasValue || !gc.Progress.Tap.Drops.ContainsKey(_egg.Value))
             {
-                _birthWindow = true;
-                _birthSpeciesId = gc.PendingBirthSpeciesId;
-            }
-            if (_birthWindow) { DrawBirthWindow(gc); return; }
-
-            Card(t, () =>
-            {
-                SectionLabel("Капли", t);
-                GUILayout.Space(Tokens.Space1);
-                DrawDropInventory(gc);
-            });
-
-            GUILayout.Space(Tokens.Space4);
-
-            Card(t, () =>
-            {
-                var headerRect = GUILayoutUtility.GetRect(0f, 26f, GUILayout.ExpandWidth(true), GUILayout.Height(26f));
-                if (Event.current != null && Event.current.type == EventType.Repaint)
+                _egg = null;
+                foreach (var key in gc.Progress.Tap.Drops.Keys)
                 {
-                    UIGfx.Label(headerRect, Spaced("Поле"), UIStyles.Section, t.Neon, TextAnchor.MiddleLeft);
-                    UIStyles.ChipLabel(new Rect(headerRect.xMax - 110f, headerRect.y + 1f, 110f, 24f), "МЕРЖЕЙ  " + merge.TotalMerges, t.Neon, Tokens.FontMicro);
+                    _egg = key;
+                    break;
                 }
+            }
 
-                GUILayout.Space(Tokens.Space2);
-                DrawGrid(gc);
-                DrawDragGhost();
-            });
+            var selectedNode = _selected.HasValue ? field.Cell(_selected.Value.x, _selected.Value.y) : null;
+            if (selectedNode == null) { _selected = null; _confirmRemoval = false; }
+            float yBottom = TapaiBlocks.NavTop - 8f;
+            var tool = new Rect(body.x, yBottom - 48f, body.width, 48f);
+            var action = new Rect(body.x, tool.y - 56f, body.width, 48f);
+            var hint = new Rect(body.x, action.y - 48f, body.width, 40f);
+            var area = new Rect(body.x, body.y, body.width, Mathf.Max(0f, hint.y - body.y - 8f));
+            _size = Mathf.Max(1f, Mathf.Min(88f,
+                (area.width - CellGap * (field.Width - 1)) / field.Width,
+                (area.height - CellGap * (field.Height - 1)) / field.Height));
+            float width = _size * field.Width + CellGap * (field.Width - 1);
+            float height = _size * field.Height + CellGap * (field.Height - 1);
+            _grid = new Rect(area.center.x - width * 0.5f, area.center.y - height * 0.5f, width, height);
 
-            GUILayout.Space(Tokens.Space3);
-            HintPill(t, "Лестница тиров: 2 капли → Чаммик 3 → яйцо 4 → … → Легендарный 11", t.Accent);
+            var dragged = _dragging && _pressed.HasValue ? field.Cell(_pressed.Value.x, _pressed.Value.y) : null;
+            var hover = dragged != null ? HitCell(field, Event.current.mousePosition) : null;
+            for (int y = 0; y < field.Height; y++)
+                for (int x = 0; x < field.Width; x++)
+                    DrawCell(field, x, y, dragged ?? selectedNode, hover);
+            HandleGrid(gc);
+
+            string message = _reserveSelected ? "Выбери клетку для узла из резерва" :
+                _confirmRemoval ? "Подтверди удаление узла" :
+                selectedNode != null ? "Выбери пару или свободную клетку" :
+                field.UnlockedCells == 4 ? "Первый Чаммик откроет пятую клетку" :
+                "Соединяй пары. Готовое яйцо открывается нажатием.";
+            Tapai.Label(hint, message, TapaiFont.Get(12, TapaiPalette.InkSoft, TextAnchor.MiddleCenter, true));
+
+            if (selectedNode != null && _selected.HasValue)
+            {
+                float half = (action.width - CellGap) * 0.5f;
+                var left = new Rect(action.x, action.y, half, action.height);
+                var right = new Rect(action.x + half + CellGap, action.y, half, action.height);
+                if (Tapai.Soft(left, _confirmRemoval ? "Удалить узел" : "Освободить клетку", 24f, 12))
+                {
+                    if (_confirmRemoval)
+                    {
+                        gc.RemoveNode(_selected.Value.x, _selected.Value.y);
+                        ClearSelection();
+                    }
+                    else _confirmRemoval = true;
+                }
+                if (Tapai.Soft(right, "Отмена", 24f, 12)) ClearSelection();
+            }
+            else if (_egg.HasValue)
+            {
+                int count = gc.Progress.Tap.Drops.TryGetValue(_egg.Value, out int have) ? have : 0;
+                if (Tapai.Button(action, "Выложить яйцо · " + count, TapaiPalette.Teal, TapaiPalette.CtaInk, 24f,
+                        enabled: count > 0 && HasFreeCell(field)))
+                    PlaceFirst(gc, _egg.Value);
+            }
+            else if (Tapai.Soft(action, "За яйцами →", 24f)) GameUI.GoTo(0);
+
+            float reserveWidth = gc.Progress.Tap.UnlockedElements.Count > 1 ? 112f : 0f;
+            var inventory = new Rect(tool.x, tool.y, tool.width - (reserveWidth > 0f ? reserveWidth + CellGap : 0f), tool.height);
+            string stock = _egg.HasValue ? "Запас · " + TapaiBlocks.ResourceName(_egg.Value) : "Запас яиц";
+            if (Tapai.Soft(inventory, stock, 24f, 12))
+                GameUI.OpenEggInventory(_egg, egg => { _egg = egg; ClearSelection(); });
+            if (reserveWidth > 0f &&
+                Tapai.Button(new Rect(tool.xMax - reserveWidth, tool.y, reserveWidth, tool.height),
+                    field.Reserve == null ? "Резерв" : "Резерв · " + field.Reserve.Tier,
+                    _reserveSelected ? TapaiPalette.TealLight : TapaiPalette.Track, TapaiPalette.Ink, 24f, 12,
+                    field.Reserve != null || selectedNode != null))
+            {
+                if (_selected.HasValue && selectedNode != null)
+                {
+                    gc.SwapReserve(_selected.Value.x, _selected.Value.y);
+                    ClearSelection();
+                }
+                else _reserveSelected = !_reserveSelected;
+            }
+
+            TapaiBlocks.Nav(1, GameUI.GoTo);
+            if (dragged != null && GUI.enabled && Event.current.type == EventType.Repaint)
+                DrawDragPreview(dragged);
         }
 
-        // ===== Инвентарь: авто-выкладка по клику =====
-
-        void DrawDropInventory(GameController gc)
+        void DrawCell(MergeState field, int x, int y, MergeNode source, Vector2Int? hover)
         {
-            var drops = gc.Progress.Tap.Drops;
-            var t = Theme;
-            if (drops.Count == 0)
+            if (Event.current.type != EventType.Repaint) return;
+            var rect = new Rect(_grid.x + x * (_size + CellGap), _grid.y + y * (_size + CellGap), _size, _size);
+            bool playable = field.IsPlayable(x, y);
+            var node = field.Cell(x, y);
+            var cell = new Vector2Int(x, y);
+            bool selected = _dragging ? _pressed == cell : _selected == cell || _pressed == cell;
+            bool match = source != null && node != null && source != node &&
+                (source.Resource.Equals(node.Resource) ? BirthLogic.CanMerge(source, node) : BirthLogic.CanMix(source, node));
+            Color fill = node == null ? TapaiPalette.Track : TapaiPalette.A(UIStyles.ResourceColor(node.Resource), 0.22f);
+            bool canDrop = hover == cell && !selected && (node == null || match);
+            bool accent = selected || canDrop;
+            if (accent) fill = Color.Lerp(TapaiPalette.TealLight, fill, 0.22f);
+            Tapai.Card(rect, fill, 14f, match ? TapaiPalette.Teal : TapaiPalette.Line);
+            if (accent) UIGfx.Panel(rect, Color.clear, 14f, TapaiPalette.Teal, 2f);
+            if (node == null && playable) return;
+
+            float icon = Mathf.Min(_size * 0.43f, 32f);
+            var art = new Rect(rect.center.x - icon * 0.5f, rect.y + _size * 0.15f, icon, icon);
+            if (!playable)
             {
-                GUILayout.Label("Нет капель — вернитесь к тапу!", UIStyles.Caption);
+                Tapai.Icon(art, GlyphId.Lock, TapaiPalette.InkMute);
                 return;
             }
+            DrawNode(rect, node);
+        }
 
-            float available = InnerWidth;
-            GUILayout.BeginHorizontal();
-            float rowWidth = 0f;
-            foreach (var kv in new List<KeyValuePair<DropKey, int>>(drops))
+        void DrawDragPreview(MergeNode node)
+        {
+            float size = Mathf.Clamp(_size, 56f, 84f);
+            var pointer = Event.current.mousePosition;
+            var safe = Layout.SafeRect;
+            var rect = new Rect(
+                Mathf.Clamp(pointer.x - size * 0.5f, safe.x, safe.xMax - size),
+                Mathf.Clamp(pointer.y - size - 12f, safe.y, safe.yMax - size), size, size);
+            Color fill = Color.Lerp(TapaiPalette.CardWhite, UIStyles.ResourceColor(node.Resource), 0.18f);
+            UIGfx.Shadow(rect, 16f, TapaiPalette.Ink, 0.28f);
+            UIGfx.Panel(rect, fill, 16f, TapaiPalette.Teal, 2f);
+            DrawNode(rect, node);
+        }
+
+        static void DrawNode(Rect rect, MergeNode node)
+        {
+            float icon = Mathf.Min(rect.width * 0.43f, 32f);
+            var art = new Rect(rect.center.x - icon * 0.5f, rect.y + rect.height * 0.15f, icon, icon);
+            if (node.IsChammik && !node.NeedsHatching)
             {
-                string title = DropTitle(kv.Key);
-                string count = "?" + kv.Value;
-                float w = 30f + UIStyles.ChipWidth(title + "   " + count);
-                if (rowWidth + w > available && rowWidth > 0f)
-                {
-                    GUILayout.EndHorizontal();
-                    GUILayout.Space(Tokens.Space1);
-                    GUILayout.BeginHorizontal();
-                    rowWidth = 0f;
-                }
-
-                Color dropColor = UIStyles.ResourceColor(kv.Key);
-                Color dropInk = UIStyles.ResourceInk(kv.Key);
-                var rect = GUILayoutUtility.GetRect(w, 40f, GUILayout.Width(w), GUILayout.Height(40f));
-                bool hover = Event.current != null && rect.Contains(Event.current.mousePosition);
-
-                if (Event.current != null && Event.current.type == EventType.Repaint)
-                {
-                    UIGfx.Panel(rect, new Color(dropColor.r, dropColor.g, dropColor.b, hover ? 0.30f : 0.20f), rect.height * 0.5f,
-                        new Color(dropColor.r, dropColor.g, dropColor.b, hover ? 0.80f : 0.58f), 1.5f);
-                    UIGfx.Glyph(new Rect(rect.x + 13f, rect.center.y - 7f, 14f, 14f), dropInk, kv.Key.IsHybrid ? 2 : 0);
-                    UIGfx.Label(new Rect(rect.x + 33f, rect.y, rect.width - 40f, rect.height),
-                        "<b>" + title + "</b>  <color=#" + ColorUtility.ToHtmlStringRGB(dropInk) + ">" + count + "</color>", UIStyles.Caption, dropInk, TextAnchor.MiddleLeft);
-                }
-
-                if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
-                    AutoPlaceDrop(gc, kv.Key);
-
-                rowWidth += w + 8f;
-                GUILayout.Space(8f);
+                var key = node.Resource;
+                TapaiArt.Draw(art, TapaiArt.Creature(key.IsHybrid ? key.Hybrid.First : key.Element));
             }
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
+            else Tapai.Icon(art, GlyphId.Egg, UIStyles.ResourceInk(node.Resource));
+            string label = node.NeedsHatching ? "Открыть · " + node.Tier : "Тир " + node.Tier;
+            Tapai.Label(new Rect(rect.x, rect.y + rect.height * 0.64f, rect.width, rect.height * 0.30f), label,
+                TapaiFont.Get(rect.width < 63f ? 10 : 12, TapaiPalette.Ink, TextAnchor.MiddleCenter));
         }
 
-        static string DropTitle(DropKey key) => key.IsHybrid
-            ? ElementNames[key.Hybrid.First] + "+" + ElementNames[key.Hybrid.Second]
-            : ElementNames[key.Element];
-
-        void AutoPlaceDrop(GameController gc, DropKey resource)
+        void HandleGrid(GameController gc)
         {
-            var merge = gc.Progress.Merge;
-            for (int y = 0; y < merge.Height; y++)
+            var evt = Event.current;
+            if (!GUI.enabled || evt.type == EventType.MouseLeaveWindow || evt.type == EventType.Ignore)
             {
-                for (int x = 0; x < merge.Width; x++)
-                {
-                    if (merge.Cell(x, y) == null)
-                    {
-                        gc.PlaceDrop(resource, x, y);
-                        return;
-                    }
-                }
-            }
-        }
-
-        // ===== Поле мержа с drag-and-drop =====
-
-        void DrawGrid(GameController gc)
-        {
-            var merge = gc.Progress.Merge;
-            var t = Theme;
-            if (merge.Width <= 0 || merge.Height <= 0) return;
-
-            float availableWidth = InnerWidth;
-            _cellGap = Mathf.Min(10f, availableWidth / (merge.Width * 5f));
-            _cellSize = Mathf.Min(92f, (availableWidth - (merge.Width - 1) * _cellGap) / merge.Width);
-
-            float gridW = merge.Width * _cellSize + (merge.Width - 1) * _cellGap;
-            float gridH = merge.Height * _cellSize + (merge.Height - 1) * _cellGap;
-            _gridRect = GUILayoutUtility.GetRect(gridW, gridH, GUILayout.Width(gridW), GUILayout.Height(gridH));
-
-            HandleMouseEvents(gc);
-
-            if (Event.current != null && Event.current.type == EventType.Repaint) DrawCells(gc);
-        }
-
-        void DrawCells(GameController gc)
-        {
-            var merge = gc.Progress.Merge;
-            var t = Theme;
-            for (int y = 0; y < merge.Height; y++)
-            {
-                for (int x = 0; x < merge.Width; x++)
-                {
-                    var node = merge.Cell(x, y);
-                    Rect cellRect = CellRect(x, y);
-                    bool isDragSource = _dragging && _dragFromX == x && _dragFromY == y;
-                    bool isHover = _hoverX == x && _hoverY == y;
-
-                    Color fill, stroke;
-                    Color tierText = t.Text;
-                    if (isDragSource)
-                    {
-                        fill = t.Sunken;
-                        stroke = t.Stroke;
-                        tierText = t.Text;
-                    }
-                    else if (isHover && _dragging)
-                    {
-                        bool ok = CanDropOn(gc, x, y);
-                        Color c = ok ? t.Success : t.Danger;
-                        fill = new Color(c.r, c.g, c.b, 0.22f);
-                        stroke = c;
-                        tierText = t.Text;
-                    }
-                    else if (node == null)
-                    {
-                        fill = new Color(t.Sunken.r, t.Sunken.g, t.Sunken.b, 0.55f);
-                        stroke = t.Stroke;
-                    }
-                    else
-                    {
-                        fill = UIStyles.TierFill(node.Resource, node.Tier);
-                        // Рамка остаётся насыщенным оттенком стихии, а не «грязным» усреднением с текстом.
-                        stroke = Color.Lerp(fill, UIStyles.ResourceColor(node.Resource), 0.55f);
-                        tierText = UIStyles.TierText(fill);
-                    }
-
-                    float radius = Mathf.Clamp(cellRect.width * 0.30f, 16f, 26f);
-                    UIGfx.Panel(cellRect, fill, radius, stroke, 1f);
-
-                    if (node != null && !isDragSource)
-                    {
-                        float glyph = Mathf.Clamp(cellRect.width * 0.26f, 14f, 22f);
-                        UIGfx.Glyph(new Rect(cellRect.center.x - glyph * 0.5f, cellRect.y + cellRect.height * 0.22f, glyph, glyph),
-                            tierText, node.IsChammik ? 1 : (node.Resource.IsHybrid ? 2 : 0));
-                        UIGfx.Label(new Rect(cellRect.x, cellRect.y + cellRect.height * 0.48f, cellRect.width, cellRect.height * 0.30f),
-                            NodeLabel(node), UIStyles.MicroLabel, tierText, TextAnchor.MiddleCenter);
-                    }
-                }
-            }
-        }
-
-        Rect CellRect(int x, int y)
-        {
-            return new Rect(
-                _gridRect.x + x * (_cellSize + _cellGap),
-                _gridRect.y + y * (_cellSize + _cellGap),
-                _cellSize, _cellSize);
-        }
-
-        bool CellAtPoint(Vector2 guiPoint, out int cx, out int cy)
-        {
-            cx = cy = -1;
-            if (!_gridRect.Contains(guiPoint)) return false;
-            float relX = guiPoint.x - _gridRect.x;
-            float relY = guiPoint.y - _gridRect.y;
-            cx = (int)(relX / (_cellSize + _cellGap));
-            cy = (int)(relY / (_cellSize + _cellGap));
-            var merge = GameController.Instance != null ? GameController.Instance.Progress.Merge : null;
-            if (merge == null) return false;
-            return cx >= 0 && cx < merge.Width && cy >= 0 && cy < merge.Height;
-        }
-
-        void HandleMouseEvents(GameController gc)
-        {
-            var merge = gc.Progress.Merge;
-            var e = Event.current;
-            if (e == null) return;
-
-            Vector2 mouse = e.mousePosition;
-
-            switch (e.type)
-            {
-                case EventType.MouseDown:
-                    if (e.button == 0 && CellAtPoint(mouse, out int mx, out int my))
-                    {
-                        var node = merge.Cell(mx, my);
-                        if (node != null)
-                        {
-                            _dragging = true;
-                            _dragFromX = mx; _dragFromY = my;
-                            _dragNode = node.Clone();
-                            _hoverX = mx; _hoverY = my;
-                            e.Use();
-                        }
-                    }
-                    break;
-
-                case EventType.MouseDrag:
-                    if (_dragging)
-                    {
-                        if (CellAtPoint(mouse, out int hx, out int hy)) { _hoverX = hx; _hoverY = hy; }
-                        else { _hoverX = _hoverY = -1; }
-                        e.Use();
-                    }
-                    break;
-
-                case EventType.MouseUp:
-                    if (_dragging && e.button == 0)
-                    {
-                        if (CellAtPoint(mouse, out int tx, out int ty)) TryDrop(gc, tx, ty);
-                        _dragging = false;
-                        _dragNode = null;
-                        _hoverX = _hoverY = -1;
-                        e.Use();
-                    }
-                    break;
-            }
-        }
-
-        /// <summary>Пустая клетка или совместимая пара по лестнице тиров 1–11.</summary>
-        bool CanDropOn(GameController gc, int x, int y)
-        {
-            var merge = gc.Progress.Merge;
-            if (!_dragging) return false;
-            if (x == _dragFromX && y == _dragFromY) return false;
-            var target = merge.Cell(x, y);
-            if (target == null) return true;
-            return target.Resource.Equals(_dragNode.Resource)
-                ? BirthLogic.CanMerge(_dragNode, target)
-                : BirthLogic.CanMix(_dragNode, target);
-        }
-
-        void TryDrop(GameController gc, int x, int y)
-        {
-            if (!CanDropOn(gc, x, y)) return;
-
-            var merge = gc.Progress.Merge;
-            var target = merge.Cell(x, y);
-            var source = merge.Cell(_dragFromX, _dragFromY);
-            if (source == null) return;
-
-            if (target == null)
-            {
-                merge.SetCell(x, y, source);
-                merge.SetCell(_dragFromX, _dragFromY, null);
-                gc.Save();
+                _pressed = null;
+                _dragging = false;
                 return;
             }
-
-            gc.Merge(_dragFromX, _dragFromY, x, y);
-        }
-
-        void DrawDragGhost()
-        {
-            if (!_dragging || _dragNode == null) return;
-            var e = Event.current;
-            if (e == null || e.type != EventType.Repaint) return;
-
-            Vector2 mouse = e.mousePosition;
-            var ghost = new Rect(mouse.x - _cellSize * 0.4f, mouse.y - _cellSize * 0.4f, _cellSize * 0.8f, _cellSize * 0.8f);
-            Color fill = UIStyles.TierFill(_dragNode.Resource, _dragNode.Tier);
-            Color ink = UIStyles.TierText(fill);
-            var saved = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, 0.85f);
-            UIGfx.Panel(ghost, fill, Mathf.Clamp(ghost.width * 0.30f, 14f, 24f), ink, 1.5f);
-            UIGfx.Label(ghost, NodeLabel(_dragNode), UIStyles.MicroLabel, ink, TextAnchor.MiddleCenter);
-            GUI.color = saved;
-        }
-
-        static string NodeLabel(MergeNode n)
-        {
-            if (n == null) return "";
-            if (n.IsChammik) return "ТИР " + n.Tier + (n.Tier >= MergeRules.MaxTier ? " · ПРЕДЕЛ" : "");
-            if (n.IsEgg) return "ЯЙЦО " + n.Tier;
-            return "КАПЛЯ " + n.Tier;
-        }
-
-        // ===== Рождение Чаммика =====
-
-        void DrawBirthWindow(GameController gc)
-        {
-            var species = ChammikCatalog.ById(_birthSpeciesId);
-            if (species == null || gc.PendingBirthSpeciesId != _birthSpeciesId)
+            if (evt.button != 0) return;
+            var cell = HitCell(gc.Progress.Merge, evt.mousePosition);
+            if (evt.type == EventType.MouseDown && cell.HasValue)
             {
-                _birthWindow = false;
-                gc.CancelBirth();
+                _pressed = cell;
+                _pressAt = evt.mousePosition;
+                _dragging = false;
+                evt.Use();
+            }
+            else if (evt.type == EventType.MouseDrag && _pressed.HasValue)
+            {
+                var from = _pressed.Value;
+                if (!_reserveSelected && (evt.mousePosition - _pressAt).sqrMagnitude > 64f &&
+                    gc.Progress.Merge.Cell(from.x, from.y) != null)
+                    _dragging = true;
+                evt.Use();
+            }
+            else if (evt.type == EventType.MouseUp && _pressed.HasValue)
+            {
+                var from = _pressed.Value;
+                bool dragged = _dragging;
+                _pressed = null;
+                _dragging = false;
+                if (cell.HasValue)
+                {
+                    if (cell.Value != from && (dragged || (evt.mousePosition - _pressAt).sqrMagnitude > 64f) && !_reserveSelected)
+                        Interact(gc, from, cell.Value);
+                    else if (cell.Value == from && !dragged)
+                        Click(gc, from);
+                }
+                evt.Use();
+            }
+        }
+
+        Vector2Int? HitCell(MergeState field, Vector2 point)
+        {
+            if (!_grid.Contains(point)) return null;
+            var relative = point - _grid.position;
+            float stride = _size + CellGap;
+            int x = (int)(relative.x / stride);
+            int y = (int)(relative.y / stride);
+            return field.IsPlayable(x, y) && relative.x - x * stride <= _size && relative.y - y * stride <= _size
+                ? new Vector2Int(x, y) : (Vector2Int?)null;
+        }
+
+        void Click(GameController gc, Vector2Int cell)
+        {
+            var node = gc.Progress.Merge.Cell(cell.x, cell.y);
+            if (_reserveSelected)
+            {
+                gc.SwapReserve(cell.x, cell.y);
+                ClearSelection();
+            }
+            else if (_selected.HasValue && _selected.Value != cell && Interact(gc, _selected.Value, cell))
+                ClearSelection();
+            else if (node != null && node.NeedsHatching)
+            {
+                gc.Hatch(cell.x, cell.y);
+                ClearSelection();
+            }
+            else if (node != null)
+            {
+                _selected = _selected == cell ? null : cell;
+                _confirmRemoval = false;
+            }
+            else if (_egg.HasValue) gc.PlaceDrop(_egg.Value, cell.x, cell.y);
+        }
+
+        bool Interact(GameController gc, Vector2Int from, Vector2Int to)
+        {
+            if (gc.Move(from.x, from.y, to.x, to.y)) { ClearSelection(); return true; }
+            if (!gc.Merge(from.x, from.y, to.x, to.y)) return false;
+            ClearSelection();
+            FaunariaSettings.PlayHaptic();
+            return true;
+        }
+
+        void ClearSelection()
+        {
+            _pressed = null;
+            _dragging = false;
+            _selected = null;
+            _confirmRemoval = false;
+            _reserveSelected = false;
+        }
+
+        static bool HasFreeCell(MergeState field)
+        {
+            for (int i = 0; i < field.UnlockedCells; i++)
+                if (field.Cell(i % field.Width, i / field.Width) == null) return true;
+            return false;
+        }
+
+        static void PlaceFirst(GameController gc, DropKey key)
+        {
+            var field = gc.Progress.Merge;
+            for (int i = 0; i < field.UnlockedCells; i++)
+                if (gc.PlaceDrop(key, i % field.Width, i / field.Width)) return;
+        }
+    }
+
+    public sealed class EggInventoryOverlay : ModalBase
+    {
+        Vector2 _scroll;
+        DropKey? _selected;
+        System.Action<DropKey> _choose;
+        int _count;
+
+        protected override string Heading => "Запас яиц";
+        protected override GlyphId HeadingIcon => GlyphId.Egg;
+        protected override float CardHeight => Mathf.Clamp(92f + 56f * _count, 176f, 400f);
+        protected override bool BottomSheet => true;
+
+        public void Show(DropKey? selected, System.Action<DropKey> choose, int count)
+        {
+            _selected = selected;
+            _choose = choose;
+            _count = count;
+            _scroll = Vector2.zero;
+            Open();
+        }
+
+        protected override void DrawBody(GameController gc, Rect card, UITheme theme)
+        {
+            var view = new Rect(card.x + 16f, card.y + 64f, card.width - 32f, card.height - 80f);
+            var eggs = new List<KeyValuePair<DropKey, int>>(gc.Progress.Tap.Drops);
+            eggs.Sort((a, b) => string.Compare(TapaiBlocks.ResourceName(a.Key), TapaiBlocks.ResourceName(b.Key)));
+            if (eggs.Count == 0)
+            {
+                Tapai.Label(view, "Здесь появятся яйца, полученные за тапы.",
+                    TapaiFont.Get(14, TapaiPalette.InkSoft, TextAnchor.MiddleCenter, true));
                 return;
             }
-
-            Color rarity = UIStyles.GetRarityColor(species.Rarity);
-            var t = Theme;
-
-            Card(t, () =>
+            _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0f, 0f, view.width - 18f, 56f * eggs.Count));
+            for (int i = 0; i < eggs.Count; i++)
             {
-                var head = GUILayoutUtility.GetRect(0f, 96f, GUILayout.ExpandWidth(true), GUILayout.Height(96f));
-                if (Event.current != null && Event.current.type == EventType.Repaint)
-                {
-                    UIGfx.Label(new Rect(head.x, head.y, head.width, 20f), Spaced("Новый вид"), UIStyles.Section, t.Neon);
-                    UIGfx.Label(new Rect(head.x, head.y + 24f, head.width, 36f), species.Name, UIStyles.Title, t.Text);
-                    UIStyles.ChipLabel(new Rect(head.x, head.y + 66f, 120f, 26f), RarityName(species.Rarity).ToUpperInvariant(), rarity, Tokens.FontMicro);
-                    UIGfx.Glyph(new Rect(head.xMax - 64f, head.y + 12f, 56f, 56f), rarity, 1);
-                }
-
-                Hairline(t);
-                GUILayout.Space(Tokens.Space2);
-                GUILayout.Label(species.Description, UIStyles.Body);
-                GUILayout.Space(Tokens.Space1);
-                GUILayout.Label("<i>" + species.Mystery + "</i>", UIStyles.Caption);
-
-                GUILayout.Space(Tokens.Space3);
-                var a = GUILayoutUtility.GetRect(0f, 54f, GUILayout.ExpandWidth(true), GUILayout.Height(54f));
-                if (UIStyles.PrimaryButton(a, "В коллекцию  ·  вечный бафф", t)) { gc.ResolveBirth(ChammikFate.Collect); _birthWindow = false; }
-                GUILayout.Space(Tokens.Space2);
-                var b = GUILayoutUtility.GetRect(0f, 44f, GUILayout.ExpandWidth(true), GUILayout.Height(44f));
-                if (UIStyles.SoftButton(b, "Оставить на поле для мержа", t)) { gc.ResolveBirth(ChammikFate.Continue); _birthWindow = false; }
-            }, tint: Color.Lerp(t.Card, rarity, 0.08f));
-        }
-
-        static string RarityName(Rarity r)
-        {
-            switch (r)
-            {
-                case Rarity.Common: return "Обычный";
-                case Rarity.Uncommon: return "Необычный";
-                case Rarity.Rare: return "Редкий";
-                case Rarity.Epic: return "Эпический";
-                case Rarity.Legendary: return "Легендарный";
-                default: return r.ToString();
+                var entry = eggs[i];
+                if (!Tapai.Button(new Rect(0f, 56f * i, view.width - 18f, 48f),
+                    TapaiBlocks.ResourceName(entry.Key) + " · " + entry.Value,
+                    _selected.HasValue && _selected.Value.Equals(entry.Key) ? TapaiPalette.TealLight : TapaiPalette.Track, TapaiPalette.Ink, 16f, 13))
+                    continue;
+                _choose?.Invoke(entry.Key);
+                Close();
             }
+            GUI.EndScrollView();
         }
     }
 }

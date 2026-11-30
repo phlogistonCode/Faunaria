@@ -10,17 +10,18 @@ namespace Faunaria.UI
 {
     public static class UIStyles
     {
-        public static readonly Color BackgroundDark = new Color(0.945f, 0.957f, 0.980f, 1f);
-        public static readonly Color BackgroundMid = new Color(0.855f, 0.895f, 0.965f, 1f);
-        public static readonly Color Surface = new Color(1f, 1f, 1f, 0.96f);
-        public static readonly Color SurfaceLight = new Color(1f, 1f, 1f, 1f);
-        public static readonly Color TextPrimary = new Color(0.105f, 0.135f, 0.205f, 1f);
-        public static readonly Color TextSecondary = new Color(0.285f, 0.345f, 0.455f, 1f);
-        public static readonly Color Border = new Color(0.670f, 0.725f, 0.820f, 0.72f);
-        public static readonly Color AccentGold = new Color(0.680f, 0.440f, 0.100f, 1f);
-        public static readonly Color AccentCool = new Color(0.040f, 0.430f, 0.560f, 1f);
-        public static readonly Color AccentWarm = new Color(0.785f, 0.220f, 0.225f, 1f);
-        public static readonly Color AccentSuccess = new Color(0.060f, 0.460f, 0.280f, 1f);
+        // Тёплая светлая тема (синхронизировано с UITheme.Root / UITokens).
+        public static readonly Color BackgroundDark = TapaiPalette.Page;
+        public static readonly Color BackgroundMid = TapaiPalette.PageDeep;
+        public static readonly Color Surface = TapaiPalette.Card;
+        public static readonly Color SurfaceLight = TapaiPalette.CardWhite;
+        public static readonly Color TextPrimary = TapaiPalette.Ink;
+        public static readonly Color TextSecondary = TapaiPalette.InkSoft;
+        public static readonly Color Border = TapaiPalette.Line;
+        public static readonly Color AccentGold = TapaiPalette.Gold;
+        public static readonly Color AccentCool = TapaiPalette.Teal;
+        public static readonly Color AccentWarm = TapaiPalette.Coral;
+        public static readonly Color AccentSuccess = TapaiPalette.Hex("#12745D");
 
         public static readonly Color RarityCommon = new Color(0.32f, 0.38f, 0.48f, 1f);
         public static readonly Color RarityUncommon = new Color(0.08f, 0.52f, 0.36f, 1f);
@@ -267,8 +268,6 @@ namespace Faunaria.UI
             }
         }
 
-        public static string NavTitle(string title, bool active) => active ? "•  " + title : title;
-
         // ===== Skin =====
 
         public static void ApplySkin()
@@ -276,7 +275,7 @@ namespace Faunaria.UI
             if (_skin == null)
             {
                 _skin = ScriptableObject.CreateInstance<GUISkin>();
-                _skin.font = GUI.skin.font;
+                _skin.font = TapaiFont.Bold;
                 _skin.box = Card;
                 _skin.button = Button;
                 _skin.label = Body;
@@ -284,10 +283,10 @@ namespace Faunaria.UI
                 _skin.textField = Card;
                 _skin.textArea = Card;
                 _scroll = new GUIStyle();
-                Paint(_scroll, RoundedTexture(new Color(0.670f, 0.725f, 0.820f, 0.35f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.670f, 0.725f, 0.820f, 0.35f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
+                Paint(_scroll, RoundedTexture(new Color(0.859f, 0.824f, 0.769f, 0.35f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.859f, 0.824f, 0.769f, 0.35f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
                 _scroll.fixedWidth = 8;
                 _thumb = new GUIStyle();
-                Paint(_thumb, RoundedTexture(new Color(0.040f, 0.430f, 0.560f, 0.85f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.175f, 0.625f, 0.745f, 0.95f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
+                Paint(_thumb, RoundedTexture(new Color(0.184f, 0.490f, 0.431f, 0.85f), new Color(0, 0, 0, 0), 4f), RoundedTexture(new Color(0.310f, 0.620f, 0.540f, 0.95f), new Color(0, 0, 0, 0), 4f), 4, new RectOffset(0, 0, 0, 0));
                 _thumb.fixedWidth = 8;
                 _hidden = new GUIStyle { fixedWidth = 0, fixedHeight = 0, stretchWidth = false, stretchHeight = false };
                 _skin.verticalScrollbar = _scroll;
@@ -306,6 +305,7 @@ namespace Faunaria.UI
         static GUIStyle Text(int size, FontStyle weight, Color color)
         {
             var style = new GUIStyle();
+            style.font = TapaiFont.Bold;
             style.fontSize = size;
             style.fontStyle = weight;
             style.richText = true;
@@ -348,7 +348,7 @@ namespace Faunaria.UI
         {
             progress = Mathf.Clamp01(progress);
             float radius = rect.height * 0.5f;
-            UIGfx.Panel(rect, new Color(0.835f, 0.865f, 0.915f, 1f), radius);
+            UIGfx.Panel(rect, UITokens.Sand, radius);
             if (progress <= 0.001f) return;
             float inset = Mathf.Clamp(rect.height * 0.16f, 2f, 4f);
             var inner = new Rect(rect.x + inset, rect.y + inset, Mathf.Max(0f, rect.width - inset * 2f), Mathf.Max(0f, rect.height - inset * 2f));
@@ -385,6 +385,33 @@ namespace Faunaria.UI
                 case Element.Spark: return InkSpark;
                 default: return TextPrimary;
             }
+        }
+
+        /// <summary>Иконка стихии из единого контурного набора.</summary>
+        public static GlyphId ElementGlyph(Element e)
+        {
+            switch (e)
+            {
+                case Element.Flame: return GlyphId.Flame;
+                case Element.Spring: return GlyphId.Water;
+                case Element.Wind: return GlyphId.Wind;
+                case Element.Stone: return GlyphId.Stone;
+                case Element.Spark: return GlyphId.Spark;
+                default: return GlyphId.Drop;
+            }
+        }
+
+        /// <summary>Иконка капли/гибрида из единого контурного набора.</summary>
+        public static GlyphId ResourceGlyph(DropKey key) =>
+            key.IsHybrid ? GlyphId.Hybrid : ElementGlyph(key.Element);
+
+        /// <summary>Иконка узла мерж-поля по лестнице тиров: капля / яйцо / Чаммик / предел.</summary>
+        public static GlyphId NodeGlyph(MergeNode node)
+        {
+            if (node == null) return GlyphId.None;
+            if (node.IsEgg || node.NeedsHatching) return GlyphId.Egg;
+            if (node.IsChammik) return node.Tier >= MergeRules.MaxTier ? GlyphId.Pinnacle : GlyphId.Chammik;
+            return GlyphId.Drop;
         }
 
         /// <summary>Цвет ресурса: гибрид смешивается в HSV по кратчайшей дуге оттенка.</summary>
@@ -503,17 +530,20 @@ namespace Faunaria.UI
 
         // ===== Примитивы «руки» (панели, кнопки, чипы, навигация) =====
 
-        /// <summary>Фон с крупным неоновым свечением в углу и верхним градиентом.</summary>
+        /// <summary>Тёплый off-white фон с двумя мягкими пастельными гало.</summary>
         public static void DrawBackdrop(UITheme theme)
         {
+            // В 9:16-превью GUI.matrix уже задаёт рамку телефона — рисуем в
+            // логических координатах, а не в физических пикселях окна.
+            var area = UIAnchors.Active ? UIAnchors.LogicalFrame : new Rect(0, 0, Screen.width, Screen.height);
             var saved = GUI.color;
             GUI.color = theme.Back;
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = new Color(theme.Neon.r, theme.Neon.g, theme.Neon.b, 0.10f);
-            var halo = new Rect(-Screen.width * 0.35f, -Screen.height * 0.40f, Screen.width * 0.95f, Screen.width * 0.95f);
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = new Color(theme.Neon.r, theme.Neon.g, theme.Neon.b, 0.07f);
+            var halo = new Rect(area.x - area.width * 0.35f, area.y - area.height * 0.40f, area.width * 0.95f, area.width * 0.95f);
             GUI.DrawTexture(halo, UIGfx.Halo());
-            GUI.color = new Color(theme.Accent.r, theme.Accent.g, theme.Accent.b, 0.07f);
-            var halo2 = new Rect(Screen.width * 0.45f, Screen.height * 0.55f, Screen.width * 0.85f, Screen.width * 0.85f);
+            GUI.color = new Color(theme.Accent.r, theme.Accent.g, theme.Accent.b, 0.06f);
+            var halo2 = new Rect(area.x + area.width * 0.45f, area.y + area.height * 0.55f, area.width * 0.85f, area.width * 0.85f);
             GUI.DrawTexture(halo2, UIGfx.Halo());
             GUI.color = saved;
         }

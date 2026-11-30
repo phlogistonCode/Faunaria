@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Стрелка">
+  <title>Стрелка</title>
+  <defs>
+    <linearGradient id="g_arrowRight_bg" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#D6F2E4"/>
+      <stop offset="0.52" stop-color="#9BDCBF"/>
+      <stop offset="1" stop-color="#5CB894"/>
+    </linearGradient>
+    <linearGradient id="g_arrowRight_gl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="g_arrowRight_shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2A6E56" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#2A6E56" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="g_arrowRight_blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+  </defs>
+
+  <!-- Внешняя мягкая тень (double shadow, слой 1) -->
+  <ellipse cx="64" cy="112" rx="40" ry="9" fill="url(#g_arrowRight_shadow)" filter="url(#g_arrowRight_blur)"/>
+
+  <!-- Пузырь-подложка: градиент + толстый контур 3.5px + внутренняя тень -->
+  <rect x="8" y="6" width="112" height="110" rx="34"
+        fill="url(#g_arrowRight_bg)" stroke="#2A6E56" stroke-opacity="0.42" stroke-width="3.5"/>
+  <rect x="12.5" y="10.5" width="103" height="101" rx="29"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2.5"/>
+  <path d="M18 40 Q18 14 44 12 Q68 10 92 15 Q108 18 108 34 Q80 26 56 30 Q30 34 18 40 Z"
+        fill="url(#g_arrowRight_gl)" opacity="0.62"/>
+
+  <!-- Символ -->
+  <path d="M32 64 H86" fill="none" stroke="#2A6E56" stroke-width="12" stroke-linecap="round"/>
+  <path d="M34 62 H84" fill="none" stroke="#9BDCBF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M72 42 L96 64 L72 86 Z" fill="#5CB894" stroke="#2A6E56" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M76 48 L88 64 L76 80 Z" fill="#D6F2E4" opacity="0.85"/>
+  <path d="M38 60 H62" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Нижняя внутренняя тень для объёма -->
+  <path d="M14 86 Q64 122 114 86 Q114 108 92 112 L36 112 Q14 108 14 86 Z"
+        fill="#2A6E56" opacity="0.10"/>
+</svg>

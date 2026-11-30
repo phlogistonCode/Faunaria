@@ -1,5 +1,6 @@
 // Фаунария — каталог Чаммиков (Data).
-// 5 чистых комбинаций + 10 гибридных пар x 5 тиров (3/5/7/9/11) = 75 видов. См. бриф раздел 8.
+// В каждом из 75 сочетаний стихии и тира доступны два вида.
+using System;
 using System.Collections.Generic;
 using Faunaria.Core;
 
@@ -22,7 +23,7 @@ namespace Faunaria.Data
     {
         static readonly Dictionary<Element, string[]> PureNames = new Dictionary<Element, string[]>
         {
-            { Element.Flame,  new[] { "Пламенный феникс", "Лавовый дракончик", "Магмовый дракон", "Феникс возрождения", "Пепельный архонт" } },
+            { Element.Flame,  new[] { "Искринка", "Лавовый дракончик", "Магмовый дракон", "Феникс возрождения", "Пепельный архонт" } },
             { Element.Spring, new[] { "Росинка-непоседа", "Речной хорёк", "Водяной дракон", "Хранительница глубин", "Матерь океанов" } },
             { Element.Wind,   new[] { "Ветрокрыл", "Облачный бараш", "Смерч-птенец", "Повелитель бурь", "Дыхание небес" } },
             { Element.Stone,  new[] { "Камнешлёп", "Кристальный крот", "Гранитный голем", "Сердце горы", "Страж недр" } },
@@ -98,6 +99,7 @@ namespace Faunaria.Data
         };
 
         static readonly Dictionary<string, ChammikSpecies> _byId;
+        static readonly Dictionary<string, List<ChammikSpecies>> Pools;
         public static readonly List<ChammikSpecies> All;
 
         static ChammikCatalog()
@@ -142,8 +144,44 @@ namespace Faunaria.Data
                 }
             }
 
+            string[][] pureVariants =
+            {
+                new[] { "Уголёк", "Лавовый виверн", "Вулканический змей", "Огненная саламандра", "Солнечный феникс" },
+                new[] { "Капелька", "Пенный тюлень", "Приливный змей", "Хранитель рифов", "Владыка течений" },
+                new[] { "Пёрышко", "Туманный лис", "Вихревой ястреб", "Страж облаков", "Небесный кит" },
+                new[] { "Галька", "Мшистый крот", "Обсидиановый бык", "Страж утёсов", "Горный великан" },
+                new[] { "Зарядик", "Искристый мотылёк", "Грозовой скат", "Вестник грозы", "Хозяин молний" },
+            };
+            Pools = new Dictionary<string, List<ChammikSpecies>>();
+            foreach (var original in All.ToArray())
+            {
+                var variant = new ChammikSpecies
+                {
+                    Id = original.Id + "_variant",
+                    Name = original.Resource.IsHybrid ? original.Name + " · Сияние" :
+                        pureVariants[(int)original.Resource.Element][Array.IndexOf(tiers, original.Threshold)],
+                    Resource = original.Resource,
+                    Threshold = original.Threshold,
+                    Rarity = original.Rarity,
+                    Description = "Родственный вид из яйца той же стихии и тира.",
+                };
+                Pools.Add(original.Id, new List<ChammikSpecies> { original, variant });
+                All.Add(variant);
+            }
+
             _byId = new Dictionary<string, ChammikSpecies>();
             foreach (var s in All) _byId[s.Id] = s;
+        }
+
+        public static ChammikSpecies Roll(DropKey resource, int tier, List<string> discovered, Random random)
+        {
+            if (!Pools.TryGetValue(SpeciesId(resource, tier), out var pool)) return null;
+            if (discovered.Count == 0 && tier == 3 && resource.Equals(DropKey.Pure(Element.Flame)))
+                return pool[0];
+
+            var rolled = pool[random.Next(pool.Count)];
+            if (!discovered.Contains(rolled.Id)) return rolled;
+            return pool.Find(species => !discovered.Contains(species.Id)) ?? rolled;
         }
 
         static IEnumerable<System.Tuple<Element, Element>> AllHybridPairs()
@@ -160,7 +198,7 @@ namespace Faunaria.Data
                                       : "pure_" + resource.Element) + "_" + tier;
         }
 
-        public static ChammikSpecies ById(string id) => _byId.TryGetValue(id, out var s) ? s : null;
+        public static ChammikSpecies ById(string id) => !string.IsNullOrEmpty(id) && _byId.TryGetValue(id, out var s) ? s : null;
         public static ChammikSpecies Find(DropKey resource, int tier) => ById(SpeciesId(resource, tier));
     }
 }

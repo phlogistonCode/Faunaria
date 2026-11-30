@@ -1,4 +1,5 @@
-// Фаунария — экран коллекции (UI, референсный стиль). Книга Чаммиков: виды, редкость, уровни, лор.
+using System;
+using System.Collections.Generic;
 using Faunaria.Core;
 using Faunaria.Data;
 using UnityEngine;
@@ -8,140 +9,163 @@ namespace Faunaria.UI
     public class CollectionScreen : ScreenBase
     {
         public override string Title => "Книга";
-        public override int IconKind => 2;
+        public override GlyphId IconKind => GlyphId.Book;
 
-        protected override UITheme Theme => UITheme.Book;
-        protected override string Subtitle => "Книга Чаммиков";
-        protected override string Hint => "Дубликаты видов повышают уровень вида";
+        Rarity? _rarity;
+        Element? _element;
+        int _status;
+        Vector2 _scroll;
+        readonly List<ChammikSpecies> _visible = new List<ChammikSpecies>();
 
-        protected override void DrawContent(GameController gc)
+        protected override void DrawTapai(GameController gc)
         {
-            var discovered = gc.Progress.DiscoveredChammikIds;
-            var t = Theme;
-            int total = ChammikCatalog.All.Count;
-            float progress = total > 0 ? discovered.Count / (float)total : 0f;
+            var body = TapaiBlocks.Header(gc, Title, IconKind, TapaiPalette.Purple);
+            int found = gc.Progress.DiscoveredCount;
+            Tapai.Label(new Rect(body.x, body.y, body.width - 120f, 48f),
+                "Открыто " + found + " / " + ChammikCatalog.All.Count, TapaiFont.H2);
+            int active = (_rarity.HasValue ? 1 : 0) + (_element.HasValue ? 1 : 0) + (_status != 0 ? 1 : 0);
+            if (Tapai.Soft(new Rect(body.xMax - 112f, body.y, 112f, 48f),
+                    active == 0 ? "Фильтры" : "Фильтры · " + active, 24f, 13))
+                GameUI.OpenBookFilters(_rarity, _element, _status, ApplyFilters);
 
-            Card(t, () =>
+            float top = body.y + 56f;
+            var view = new Rect(body.x, top, body.width, TapaiBlocks.NavTop - top - 8f);
+            UpdateVisible(gc);
+            if (_visible.Count == 0)
+                Tapai.Label(view, "По выбранным фильтрам видов нет.",
+                    TapaiFont.Get(14, TapaiPalette.InkSoft, TextAnchor.MiddleCenter, true));
+            else
             {
-                var head = GUILayoutUtility.GetRect(0f, 84f, GUILayout.ExpandWidth(true), GUILayout.Height(84f));
-                if (Event.current != null && Event.current.type == EventType.Repaint)
-                {
-                    UIGfx.Label(new Rect(head.x, head.y, head.width, 20f), Spaced("Открыто"), UIStyles.Section, t.Neon);
-                    UIGfx.Label(new Rect(head.x, head.y + 22f, head.width, 38f), discovered.Count + " <size=18><color=#4C5D78>/ " + total + "</color></size>", UIStyles.DisplayNumber, t.Text);
-                    UIGfx.Glyph(new Rect(head.xMax - 40f, head.y + 22f, 32f, 32f), new Color(t.Neon.r, t.Neon.g, t.Neon.b, 0.55f), 2);
-                }
+                const float rowHeight = 100f;
+                float width = view.width - 18f;
+                _scroll = GUI.BeginScrollView(view, _scroll, new Rect(0f, 0f, width, _visible.Count * rowHeight));
+                int first = Mathf.Max(0, Mathf.FloorToInt(_scroll.y / rowHeight));
+                int last = Mathf.Min(_visible.Count, Mathf.CeilToInt((_scroll.y + view.height) / rowHeight) + 1);
+                for (int i = first; i < last; i++)
+                    DrawCard(gc, new Rect(0f, i * rowHeight, width, rowHeight - 8f), _visible[i]);
+                GUI.EndScrollView();
+            }
+            TapaiBlocks.Nav(2, GameUI.GoTo);
+        }
 
-                GUILayout.Space(Tokens.Space1);
-                var bar = GUILayoutUtility.GetRect(0f, 10f, GUILayout.ExpandWidth(true), GUILayout.Height(10f));
-                if (Event.current != null && Event.current.type == EventType.Repaint)
-                    UIStyles.DrawProgressBar(bar, progress, t.Neon);
-            });
+        void ApplyFilters(Rarity? rarity, Element? element, int status)
+        {
+            _rarity = rarity;
+            _element = element;
+            _status = status;
+            _scroll = Vector2.zero;
+        }
 
-            GUILayout.Space(Tokens.Space4);
+        void UpdateVisible(GameController gc)
+        {
+            _visible.Clear();
+            if (_status != 2) Append(gc, true);
+            if (_status != 1) Append(gc, false);
+        }
+
+        void Append(GameController gc, bool discovered)
+        {
             foreach (var species in ChammikCatalog.All)
             {
-                DrawSpecies(gc, species, discovered.Contains(species.Id));
-                GUILayout.Space(Tokens.Space3);
-            }
-
-            GUILayout.Space(Tokens.Space1);
-            HintPill(t, "15 комбинаций × 5 тиров = 75 видов · дубликат = опыт виду");
-        }
-
-        void DrawSpecies(GameController gc, ChammikSpecies species, bool found)
-        {
-            var t = Theme;
-            Color rarity = UIStyles.GetRarityColor(species.Rarity);
-            Color element = UIStyles.ResourceColor(species.Resource);
-            Color elementInk = UIStyles.ResourceInk(species.Resource);
-
-            Card(t, () =>
-            {
-                GUILayout.BeginHorizontal();
-
-                float avatarSize = 64f;
-                var avatar = GUILayoutUtility.GetRect(avatarSize, avatarSize, GUILayout.Width(avatarSize), GUILayout.Height(avatarSize));
-                if (Event.current != null && Event.current.type == EventType.Repaint)
+                if (_rarity.HasValue && species.Rarity != _rarity.Value) continue;
+                if (_element.HasValue)
                 {
-                    if (found)
-                    {
-                        UIGfx.Panel(new Rect(avatar.x - 4f, avatar.y - 4f, avatar.width + 8f, avatar.height + 8f),
-                            new Color(element.r, element.g, element.b, 0.16f), (avatar.width + 8f) * 0.5f, null, 1f);
-                        UIGfx.Panel(avatar, new Color(element.r, element.g, element.b, 0.34f), avatar.width * 0.36f,
-                            new Color(element.r, element.g, element.b, 0.70f), 1.5f);
-                        UIGfx.Glyph(new Rect(avatar.center.x - 13f, avatar.center.y - 13f, 26f, 26f), elementInk, 1);
-                    }
-                    else
-                    {
-                        UIGfx.Panel(avatar, t.Sunken, avatar.width * 0.36f, t.Stroke, 1f);
-                        UIGfx.Label(avatar, "?", UIStyles.Title, t.TextMute, TextAnchor.MiddleCenter);
-                    }
+                    var key = species.Resource;
+                    bool matches = key.IsHybrid
+                        ? key.Hybrid.First == _element.Value || key.Hybrid.Second == _element.Value
+                        : key.Element == _element.Value;
+                    if (!matches) continue;
                 }
-
-                GUILayout.Space(Tokens.Space3);
-                GUILayout.BeginVertical();
-
-                var nameRow = GUILayoutUtility.GetRect(0f, 30f, GUILayout.ExpandWidth(true), GUILayout.Height(30f));
-                if (Event.current != null && Event.current.type == EventType.Repaint)
-                {
-                    UIGfx.Label(new Rect(nameRow.x, nameRow.y, nameRow.width - 118f, nameRow.height),
-                        found ? species.Name : "Неизвестный вид", UIStyles.MiniBold, found ? t.Text : t.TextDim, TextAnchor.MiddleLeft);
-                    UIStyles.ChipLabel(new Rect(nameRow.xMax - 116f, nameRow.y + 3f, 116f, 24f),
-                        (RarityName(species.Rarity) + " · тир " + species.Threshold).ToUpperInvariant(), found ? rarity : t.TextMute, Tokens.FontMicro);
-                }
-
-                GUILayout.Space(Tokens.Space1);
-                if (found)
-                {
-                    var sp = gc.Progress.SpeciesOf(species.Id);
-                    GUILayout.Label("<b>Уровень " + sp.Level + "</b>   <color=#4C5D78>" + sp.Exp + " / " + sp.Level + " опыта</color>", UIStyles.Caption);
-                    GUILayout.Space(2f);
-                    GUILayout.Label(species.Description, UIStyles.Caption);
-                    GUILayout.Label("<i>" + species.Mystery + "</i>", UIStyles.Caption);
-                }
-                else
-                {
-                    GUILayout.Label("Подсказка: " + HintFor(species), UIStyles.Caption);
-                }
-
-                GUILayout.EndVertical();
-                GUILayout.EndHorizontal();
-            }, tint: found ? Color.Lerp(t.Card, rarity, 0.05f) : t.Card);
-        }
-
-        static string HintFor(ChammikSpecies s)
-        {
-            string res = s.Resource.IsHybrid
-                ? "смешение " + ElementName(s.Resource.Hybrid.First) + " и " + ElementName(s.Resource.Hybrid.Second)
-                : ElementName(s.Resource.Element);
-            return "доведите цепочку " + res + " до тира " + s.Threshold
-                 + " (Чаммик " + s.Threshold + " тира)";
-        }
-
-        static string ElementName(Element e)
-        {
-            switch (e)
-            {
-                case Element.Flame: return "Пламя";
-                case Element.Spring: return "Вода";
-                case Element.Wind: return "Ветер";
-                case Element.Stone: return "Камень";
-                case Element.Spark: return "Молния";
-                default: return e.ToString();
+                if (gc.Progress.DiscoveredChammikIds.Contains(species.Id) == discovered)
+                    _visible.Add(species);
             }
         }
 
-        static string RarityName(Rarity r)
+        static void DrawCard(GameController gc, Rect rect, ChammikSpecies species)
         {
-            switch (r)
+            bool found = gc.Progress.DiscoveredChammikIds.Contains(species.Id);
+            bool active = gc.Progress.CompanionId == species.Id;
+            var key = species.Resource;
+            Tapai.Card(rect, active ? TapaiPalette.TealLight : TapaiPalette.CardWhite, 16f);
+            var art = new Rect(rect.x + 10f, rect.y + 12f, 48f, 48f);
+            if (found) TapaiArt.Draw(art, TapaiArt.Creature(key.IsHybrid ? key.Hybrid.First : key.Element));
+            else Tapai.Icon(new Rect(art.x + 10f, art.y + 10f, 28f, 28f), GlyphId.Lock, TapaiPalette.InkMute);
+            float x = rect.x + 66f;
+            float width = rect.width - 78f;
+            Tapai.Label(new Rect(x, rect.y + 6f, width, 32f), found ? species.Name : "Не открыт",
+                TapaiFont.Get(14, TapaiPalette.Ink, TextAnchor.MiddleLeft, true));
+            string info = TapaiBlocks.ResourceName(key) + " · " + TapaiBlocks.RarityName(species.Rarity);
+            if (found) info += "\n" + gc.Progress.SpeciesOf(species.Id).BonusText;
+            Tapai.Label(new Rect(x, rect.y + 36f, width, 46f), info, TapaiFont.Small);
+            if (!found) return;
+            Tapai.Label(new Rect(rect.x + 4f, rect.y + 60f, 60f, 24f), active ? "Спутник" : "Выбрать",
+                TapaiFont.Get(10, TapaiPalette.Ink, TextAnchor.MiddleCenter));
+            if (!active && Tapai.Invisible(rect))
             {
-                case Rarity.Common: return "Обычный";
-                case Rarity.Uncommon: return "Необычный";
-                case Rarity.Rare: return "Редкий";
-                case Rarity.Epic: return "Эпический";
-                case Rarity.Legendary: return "Легендарный";
-                default: return r.ToString();
+                gc.SelectCompanion(species.Id);
+                UIFx.ShowToast("Спутник: " + species.Name, GlyphId.Chammik, TapaiPalette.Teal);
             }
         }
+    }
+
+    public sealed class BookFiltersOverlay : ModalBase
+    {
+        Rarity? _rarity;
+        Element? _element;
+        int _status;
+        Action<Rarity?, Element?, int> _apply;
+
+        protected override string Heading => "Фильтры Книги";
+        protected override GlyphId HeadingIcon => GlyphId.Book;
+        protected override float CardWidth => 420f;
+        protected override float CardHeight => 480f;
+        protected override bool BottomSheet => true;
+
+        public void Show(Rarity? rarity, Element? element, int status, Action<Rarity?, Element?, int> apply)
+        {
+            _rarity = rarity;
+            _element = element;
+            _status = status;
+            _apply = apply;
+            Open();
+        }
+
+        protected override void DrawBody(GameController gc, Rect card, UITheme theme)
+        {
+            float x = card.x + 16f;
+            float y = card.y + 60f;
+            float width = (card.width - 48f) / 3f;
+            Tapai.Label(new Rect(x, y, card.width - 32f, 24f), "Редкость", TapaiFont.H2);
+            y += 28f;
+            for (int i = 0; i < 6; i++)
+            {
+                Rarity? rarity = i == 0 ? (Rarity?)null : (Rarity)(i - 1);
+                if (Chip(x, y, width, i, rarity.HasValue ? TapaiBlocks.RarityName(rarity.Value) : "Любая", _rarity == rarity))
+                    _rarity = rarity;
+            }
+            y += 116f;
+            Tapai.Label(new Rect(x, y, card.width - 32f, 24f), "Стихия", TapaiFont.H2);
+            y += 28f;
+            for (int i = 0; i < 6; i++)
+            {
+                Element? element = i == 0 ? (Element?)null : (Element)(i - 1);
+                if (Chip(x, y, width, i, element.HasValue ? TapaiBlocks.ElementName(element.Value) : "Любая", _element == element))
+                    _element = element;
+            }
+            y += 116f;
+            string[] status = { "Все", "Открытые", "Закрытые" };
+            for (int i = 0; i < status.Length; i++)
+                if (Chip(x, y, width, i, status[i], _status == i)) _status = i;
+
+            if (Tapai.Primary(new Rect(x, card.yMax - 64f, card.width - 32f, 48f), "Применить", 24f))
+            {
+                _apply?.Invoke(_rarity, _element, _status);
+                Close();
+            }
+        }
+
+        static bool Chip(float x, float y, float width, int index, string text, bool active) =>
+            Tapai.Button(new Rect(x + index % 3 * (width + 8f), y + index / 3 * 56f, width, 48f),
+                text, active ? TapaiPalette.TealLight : TapaiPalette.Track, TapaiPalette.Ink, 16f, 11);
     }
 }

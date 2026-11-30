@@ -48,27 +48,14 @@ namespace Faunaria.Core
         public override string ToString() => IsHybrid ? Hybrid.ToString() : Element.ToString();
     }
 
-    /// <summary>Лестница тиров мержа: 1–2 капли, 3/5/7/9/11 Чаммики, 4/6/8/10 яйца.</summary>
+    /// <summary>Лестница тиров мержа: яйца и вылупление Чаммиков на тирах 3/5/7/9/11.</summary>
     public static class MergeRules
     {
-        /// <summary>Тиры, на которых рождается Чаммик: 3 / 5 / 7 / 9 / 11 (5 видов на комбинацию).</summary>
+        /// <summary>Тиры, на которых рождается Чаммик: 3 / 5 / 7 / 9 / 11 (5 редкостей на комбинацию).</summary>
         public static readonly int[] CreatureThresholds = { 3, 5, 7, 9, 11 };
 
         /// <summary>Максимальный тир: Чаммик 11 тира — Легендарный, дальше не соединяется.</summary>
         public const int MaxTier = 11;
-
-        /// <summary>Максимум уровней вида от дубликатов (1 + 2 + 3 + 4 = 10 опыта до 5 уровня).</summary>
-        public const int MaxSpeciesLevel = 5;
-
-        /// <summary>Опыт за дубликат: тем больше, чем глубже тир вида.</summary>
-        public static int DuplicateExpForTier(int tier)
-        {
-            if (tier >= 11) return 5;
-            if (tier >= 9) return 4;
-            if (tier >= 7) return 3;
-            if (tier >= 5) return 2;
-            return 1;
-        }
 
         /// <summary>Редкость Чаммика по его тиру.</summary>
         public static Rarity RarityForTier(int tier)
@@ -81,34 +68,22 @@ namespace Faunaria.Core
         }
     }
 
-    /// <summary>Константы баланса (проверены симуляцией 1000 сессий).</summary>
+    /// <summary>Размер полного заряда в целых сотых долях тапа.</summary>
     public static class Balance
     {
-        public const int PortionsPerDrop = 50;
-        public const float SlowdownPerDrop = 0.02f;
-        public const float HybridChance = 0.15f;
-        public const float SplitPrimary = 0.60f;
-
-        // Мини-события.
-        public const float MiniEventIntervalSeconds = 25f;
-        public const float BombChance = 0.5f;
-        public const float ScalePenaltyFraction = 0.10f;
-
-        // Очки сброса.
-        public const int ResetPointsPerMerge = 1;
-        public const int ResetPointsPerChammik = 5;
-        public const int ResetPointsPerEpic = 25;
-
-        // Оффлайн-жатва: 1 капля за 10 сек активной игры * rate.
-        public const double OfflineDropIntervalMs = 10000.0;
+        public const int TapsPerEgg = 50;
+        public const int ChargeUnitsPerPortion = 100;
+        public const int FullCharge = TapsPerEgg * ChargeUnitsPerPortion;
     }
 
-    /// <summary>Узел на мерж-поле: капля (1–2), яйцо (4/6/8/10) или Чаммик (3/5/7/9/11).</summary>
+    /// <summary>Узел на мерж-поле. SpeciesId заполняется при вылуплении Чаммика.</summary>
     [Serializable]
     public class MergeNode
     {
         public DropKey Resource;
-        public int Tier;        // тир лестницы 1..11
+        public int Tier; // 1–11
+        public string SpeciesId;
+        public bool NeedsHatching => IsChammik && string.IsNullOrEmpty(SpeciesId);
         public int MergeCount;  // сколько слияний сделано в этой цепочке
         public bool IsEgg;
         public int EggLevel;    // тир яйца (поле сохранено для совместимости со старыми сейвами)
@@ -132,7 +107,8 @@ namespace Faunaria.Core
 
         public MergeNode Clone() => new MergeNode(Resource, Tier, MergeCount)
         {
-            IsEgg = IsEgg, EggLevel = EggLevel, IsChammik = IsChammik, ChammikLevel = ChammikLevel
+            IsEgg = IsEgg, EggLevel = EggLevel, IsChammik = IsChammik, ChammikLevel = ChammikLevel,
+            SpeciesId = SpeciesId
         };
     }
 }

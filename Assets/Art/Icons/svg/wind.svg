@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Ветер">
+  <title>Ветер</title>
+  <defs>
+    <linearGradient id="g_wind_bg" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#D6F2E4"/>
+      <stop offset="0.52" stop-color="#9BDCBF"/>
+      <stop offset="1" stop-color="#5CB894"/>
+    </linearGradient>
+    <linearGradient id="g_wind_gl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="g_wind_shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2A6E56" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#2A6E56" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="g_wind_blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+  </defs>
+
+  <!-- Внешняя мягкая тень (double shadow, слой 1) -->
+  <ellipse cx="64" cy="112" rx="40" ry="9" fill="url(#g_wind_shadow)" filter="url(#g_wind_blur)"/>
+
+  <!-- Пузырь-подложка: градиент + толстый контур 3.5px + внутренняя тень -->
+  <rect x="8" y="6" width="112" height="110" rx="34"
+        fill="url(#g_wind_bg)" stroke="#2A6E56" stroke-opacity="0.42" stroke-width="3.5"/>
+  <rect x="12.5" y="10.5" width="103" height="101" rx="29"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2.5"/>
+  <path d="M18 40 Q18 14 44 12 Q68 10 92 15 Q108 18 108 34 Q80 26 56 30 Q30 34 18 40 Z"
+        fill="url(#g_wind_gl)" opacity="0.62"/>
+
+  <!-- Символ -->
+  <g fill="none" stroke="#2A6E56" stroke-width="3.2" stroke-linecap="round">
+    <path d="M36 50 H78 A11 11 0 1 0 67 39"/>
+    <path d="M32 66 H88 A11 11 0 1 1 77 77"/>
+    <path d="M40 82 H68 A9 9 0 1 1 59 91"/>
+  </g>
+  <g fill="none" stroke="#D6F2E4" stroke-width="4.5" stroke-linecap="round" opacity="0.9">
+    <path d="M38 47 H74"/>
+    <path d="M34 63 H84"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.85">
+    <path d="M40 44 H62"/><path d="M36 60 H58"/>
+  </g>
+
+  <!-- Нижняя внутренняя тень для объёма -->
+  <path d="M14 86 Q64 122 114 86 Q114 108 92 112 L36 112 Q14 108 14 86 Z"
+        fill="#2A6E56" opacity="0.10"/>
+</svg>

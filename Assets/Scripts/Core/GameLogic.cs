@@ -8,35 +8,76 @@ using Faunaria.Data;
 namespace Faunaria.Core
 {
     /// <summary>Результат тапа по стихии.</summary>
-    public enum TapResult { Progressed, DropGained, BombHit, SequenceCompleted, SequenceFailed }
+    public enum TapResult { Progressed, DropGained }
 
-    /// <summary>Судьба родившегося Чаммика (выбор игрока).</summary>
-    public enum ChammikFate { Collect, Continue }
-
-    /// <summary>Мини-событие «Верная последовательность».</summary>
     [Serializable]
-    public class SequenceEvent
+    public class ElementIntEntry
     {
-        public List<Element> Pattern = new List<Element>();
-        public int Progress;
+        public Element Key;
+        public int Value;
+    }
+
+    /// <summary>Сериализуемая пара «ресурс — число» для JsonUtility.</summary>
+    [Serializable]
+    public class DropIntEntry
+    {
+        public DropKey Key;
+        public int Value;
+    }
+
+    /// <summary>Сериализуемая пара «ключ улучшения — уровень» для JsonUtility.</summary>
+    [Serializable]
+    public class StringIntEntry
+    {
+        public string Key;
+        public int Value;
     }
 
     /// <summary>Состояние тап-экрана.</summary>
     [Serializable]
     public class TapState
     {
-        public Dictionary<Element, int> Scales = new Dictionary<Element, int>();
-        public Dictionary<DropKey, int> Drops = new Dictionary<DropKey, int>();
+        // JsonUtility не поддерживает Dictionary. Рабочие словари намеренно
+        // не сериализуются: перед сохранением они копируются в списки ниже,
+        // после загрузки — восстанавливаются из них.
+        [NonSerialized] public Dictionary<Element, int> Scales = new Dictionary<Element, int>();
+        [NonSerialized] public Dictionary<DropKey, int> Drops = new Dictionary<DropKey, int>();
+        public List<ElementIntEntry> ScalesList = new List<ElementIntEntry>();
+        public List<DropIntEntry> DropsList = new List<DropIntEntry>();
         public int TotalDrops;
-        public List<Element> ActiveElements = new List<Element> { Element.Flame };
         public List<Element> UnlockedElements = new List<Element> { Element.Flame };
-        public float SlowdownFactor = 1f;
-        public SequenceEvent SequenceEvent;
-        public List<Element> Bombs = new List<Element>();
-        public float MiniEventTimer;
 
         public int GetScale(Element e) => Scales.TryGetValue(e, out var v) ? v : 0;
         public void SetScale(Element e, int v) => Scales[e] = v;
+
+        public void PrepareForSave()
+        {
+            ScalesList = new List<ElementIntEntry>();
+            foreach (var pair in Scales)
+                ScalesList.Add(new ElementIntEntry { Key = pair.Key, Value = pair.Value });
+
+            DropsList = new List<DropIntEntry>();
+            foreach (var pair in Drops)
+                DropsList.Add(new DropIntEntry { Key = pair.Key, Value = pair.Value });
+        }
+
+        public void RestoreAfterLoad()
+        {
+            if (Scales == null) Scales = new Dictionary<Element, int>();
+            else Scales.Clear();
+            if (Drops == null) Drops = new Dictionary<DropKey, int>();
+            else Drops.Clear();
+
+            if (ScalesList != null)
+                foreach (var pair in ScalesList)
+                    if (pair != null) Scales[pair.Key] = pair.Value;
+            if (DropsList != null)
+                foreach (var pair in DropsList)
+                    if (pair != null && pair.Value > 0) Drops[pair.Key] = pair.Value;
+
+            if (UnlockedElements == null || UnlockedElements.Count == 0)
+                UnlockedElements = new List<Element> { Element.Flame };
+        }
     }
 
     /// <summary>Счётчик слияний одной комбинации стихий (JsonUtility не сериализует Dictionary).</summary>
@@ -51,8 +92,14 @@ namespace Faunaria.Core
     [Serializable]
     public class MergeState
     {
-        public int Width = 4;
-        public int Height = 4;
+        public int Width = 2;
+        public int Height = 2;
+        public int UnlockedCells = 4;
+        public int BestHatchedTier;
+        public MergeNode Reserve;
+
+        public bool IsPlayable(int x, int y) =>
+            x >= 0 && x < Width && y >= 0 && y < Height && y * Width + x < UnlockedCells;
         public List<MergeNode> CellsList = new List<MergeNode>();
         /// <summary>Всего слияний (статистика и очки сброса).</summary>
         public int TotalMerges;
@@ -88,7 +135,7 @@ namespace Faunaria.Core
         {
             get
             {
-                if (Width <= 0) Width = 4;
+                if (Width <= 0) Width = 2;
                 if (Height <= 0) Height = Width;
                 if (CellsList == null) CellsList = new List<MergeNode>();
                 if (_cells == null || _cells.Length != Width * Height)
@@ -125,15 +172,19 @@ namespace Faunaria.Core
                 CellsList.Add(Cells[i]);
         }
 
-        public void Resize(int size)
+        public void Expand(int capacity)
         {
-            size = Math.Max(1, size);
-            var old = Cells; int oldW = Width;
-            Width = Height = size;
-            _cells = new MergeNode[size * size];
-            for (int y = 0; y < Math.Min(size, old.Length / oldW); y++)
-                for (int x = 0; x < Math.Min(size, oldW); x++)
-                    _cells[y * size + x] = old[y * oldW + x];
+            if (capacity <= UnlockedCells) return;
+            var oldCells = Cells;
+            int oldWidth = Width;
+            int oldHeight = Height;
+            UnlockedCells = capacity;
+            Width = capacity <= 4 ? 2 : 3;
+            Height = (capacity + Width - 1) / Width;
+            _cells = new MergeNode[Width * Height];
+            for (int y = 0; y < oldHeight; y++)
+                for (int x = 0; x < oldWidth; x++)
+                    _cells[y * Width + x] = oldCells[y * oldWidth + x];
             SyncList();
         }
     }
@@ -145,23 +196,37 @@ namespace Faunaria.Core
         public int ResetPoints;
         public int TotalResets;
         public int SpentPoints;
-        public Dictionary<string, int> Nodes = new Dictionary<string, int>();
+        [NonSerialized] public Dictionary<string, int> Nodes = new Dictionary<string, int>();
+        public List<StringIntEntry> NodesList = new List<StringIntEntry>();
 
-        public int Level(string key) => Nodes.TryGetValue(key, out var v) ? v : 0;
+        public int Level(string key) => Nodes != null && Nodes.TryGetValue(key, out var v) ? v : 0;
+
+        public void PrepareForSave()
+        {
+            NodesList = new List<StringIntEntry>();
+            foreach (var pair in Nodes)
+                if (!string.IsNullOrEmpty(pair.Key) && pair.Value > 0)
+                    NodesList.Add(new StringIntEntry { Key = pair.Key, Value = pair.Value });
+        }
+
+        public void RestoreAfterLoad()
+        {
+            if (Nodes == null) Nodes = new Dictionary<string, int>();
+            else Nodes.Clear();
+            if (NodesList == null) return;
+            foreach (var pair in NodesList)
+                if (pair != null && !string.IsNullOrEmpty(pair.Key) && pair.Value > 0)
+                    Nodes[pair.Key] = pair.Value;
+        }
 
         // Ключи узлов (активная линия).
         public const string TapSpeed = "tap_speed";
         public const string TapPower = "tap_power";
-        public const string MiniEventFreq = "mini_event_freq";
-        public const string HybridChanceUp = "hybrid_chance_up";
         // Пассивная линия.
-        public const string OfflineCap = "offline_cap";
         public const string OfflineRate = "offline_rate";
         public const string AutoTap = "auto_tap";
         // Линия синтеза.
         public const string FieldSize = "field_size";
-        public const string HybridMergeUp = "hybrid_merge_up";
-        public const string ThresholdMinus = "threshold_minus";
         // Ветка стихий.
         public const string UnlockElement2 = "unlock_element_2";
         public const string UnlockElement3 = "unlock_element_3";
@@ -185,175 +250,74 @@ namespace Faunaria.Core
     {
         public static readonly MetaNodeDef[] Nodes =
         {
-            new MetaNodeDef { Key = MetaState.TapSpeed, Title = "Скорость шкалы", Description = "+15% прироста шкалы за уровень", Line = "active", MaxLevel = 5, CostPerLevel = 1 },
-            new MetaNodeDef { Key = MetaState.TapPower, Title = "Сила тапа", Description = "+1 дополнительная порция за тап за уровень", Line = "active", MaxLevel = 5, CostPerLevel = 2 },
-            new MetaNodeDef { Key = MetaState.MiniEventFreq, Title = "Частота событий", Description = "Мини-события чаще на 20% за уровень", Line = "active", MaxLevel = 3, CostPerLevel = 2 },
-            new MetaNodeDef { Key = MetaState.HybridChanceUp, Title = "Шанс гибрида", Description = "+3% к шансу гибридной капли за уровень", Line = "active", MaxLevel = 5, CostPerLevel = 2 },
+            new MetaNodeDef { Key = MetaState.TapSpeed, Title = "Скорость заряда", Description = "+15% заряда за ранг", Line = "active", MaxLevel = 3, CostPerLevel = 1 },
+            new MetaNodeDef { Key = MetaState.TapPower, Title = "Сила тапа", Description = "+10% заряда за ранг", Line = "active", MaxLevel = 3, CostPerLevel = 2 },
 
-            new MetaNodeDef { Key = MetaState.OfflineCap, Title = "Лимит оффлайна", Description = "+2 часа к лимиту жатвы за уровень (2ч -> 10ч)", Line = "passive", MaxLevel = 4, CostPerLevel = 1 },
-            new MetaNodeDef { Key = MetaState.OfflineRate, Title = "Скорость оффлайна", Description = "+10% скорости жатвы за уровень (20% -> 60%)", Line = "passive", MaxLevel = 4, CostPerLevel = 1 },
-            new MetaNodeDef { Key = MetaState.AutoTap, Title = "Смотритель", Description = "Автотап: +1 тап в секунду за уровень", Line = "passive", MaxLevel = 3, CostPerLevel = 3 },
+            new MetaNodeDef { Key = MetaState.OfflineRate, Title = "Скорость оффлайна", Description = "Яйца Пламени за время вне игры, до двух часов", Line = "passive", MaxLevel = 3, CostPerLevel = 2 },
+            new MetaNodeDef { Key = MetaState.AutoTap, Title = "Смотритель", Description = "Пассивно заряжает круг Пламени", Line = "passive", MaxLevel = 3, CostPerLevel = 3 },
 
-            new MetaNodeDef { Key = MetaState.FieldSize, Title = "Размер поля", Description = "Мерж-поле 4x4 -> 5x5 -> 6x6", Line = "synth", MaxLevel = 2, CostPerLevel = 3 },
-            new MetaNodeDef { Key = MetaState.HybridMergeUp, Title = "Гибридные слияния", Description = "+1 к счётчику слияний при смешивании Чаммиков (баланс позже)", Line = "synth", MaxLevel = 3, CostPerLevel = 2 },
-            new MetaNodeDef { Key = MetaState.ThresholdMinus, Title = "Ранний порог", Description = "Баланс перка будет настроен позже", Line = "synth", MaxLevel = 1, CostPerLevel = 4 },
+            new MetaNodeDef { Key = MetaState.FieldSize, Title = "Размер поля", Description = "+2 клетки на поле за ранг", Line = "synth", MaxLevel = 3, CostPerLevel = 1 },
 
-            new MetaNodeDef { Key = MetaState.UnlockElement2, Title = "Стихия: Вода", Description = "Открывает вторую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 1 },
-            new MetaNodeDef { Key = MetaState.UnlockElement3, Title = "Стихия: Ветер", Description = "Открывает третью стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 2 },
-            new MetaNodeDef { Key = MetaState.UnlockElement4, Title = "Стихия: Камень", Description = "Открывает четвёртую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 3 },
-            new MetaNodeDef { Key = MetaState.UnlockElement5, Title = "Стихия: Молния", Description = "Открывает пятую стихию", Line = "elements", MaxLevel = 1, CostPerLevel = 4 },
+            new MetaNodeDef { Key = MetaState.UnlockElement2, Title = "Стихия: Вода", Description = "Открывает круг Воды", Line = "elements", MaxLevel = 1, CostPerLevel = 1 },
+            new MetaNodeDef { Key = MetaState.UnlockElement3, Title = "Стихия: Ветер", Description = "Открывает круг Ветра", Line = "elements", MaxLevel = 1, CostPerLevel = 2 },
+            new MetaNodeDef { Key = MetaState.UnlockElement4, Title = "Стихия: Камень", Description = "Открывает круг Камня", Line = "elements", MaxLevel = 1, CostPerLevel = 3 },
+            new MetaNodeDef { Key = MetaState.UnlockElement5, Title = "Стихия: Молния", Description = "Открывает круг Молнии", Line = "elements", MaxLevel = 1, CostPerLevel = 4 },
         };
 
         public static MetaNodeDef Find(string key) => Nodes.FirstOrDefault(n => n.Key == key);
     }
 
-    /// <summary>Тап-логика (соответствует проверенной KMP-версии).</summary>
-    public class TapLogic
+    public static class TapLogic
     {
-        readonly System.Random _random;
-        readonly Dictionary<string, int> _metaNodes;
-
-        public TapLogic(System.Random random = null, Dictionary<string, int> metaNodes = null)
+        public static void GrantEggs(TapState state, DropKey resource, int count)
         {
-            _random = random ?? new System.Random();
-            _metaNodes = metaNodes ?? new Dictionary<string, int>();
+            int current = state.Drops.TryGetValue(resource, out var have) ? have : 0;
+            state.Drops[resource] = current + count;
+            state.TotalDrops += count;
         }
 
-        int MetaLevel(string key) => _metaNodes.TryGetValue(key, out var v) ? v : 0;
-
-        public float HybridChance =>
-            Math.Min(0.6f, Balance.HybridChance + MetaLevel(MetaState.HybridChanceUp) * 0.03f);
-
-        public TapResult Tap(TapState state, Element element)
+        public static TapResult Tap(TapState state, Element element, int gain, bool automatic = false)
         {
-            if (!state.ActiveElements.Contains(element)) return TapResult.Progressed;
+            if (!state.UnlockedElements.Contains(element)) return TapResult.Progressed;
 
-            if (state.Bombs.Contains(element))
+            int charge = state.GetScale(element);
+            if (state.UnlockedElements.Count == 1 && charge + gain >= Balance.FullCharge)
             {
-                int penalty = (int)(Balance.PortionsPerDrop * Balance.ScalePenaltyFraction);
-                state.SetScale(element, Math.Max(0, state.GetScale(element) - penalty));
-                state.Bombs.Remove(element);
-                return TapResult.BombHit;
+                state.SetScale(element, charge + gain - Balance.FullCharge);
+                GrantEggs(state, DropKey.Pure(element), 1);
+                return TapResult.DropGained;
             }
-
-            int gain = TapGain(state, element);
-            int newScale = state.GetScale(element) + gain;
-            TapResult result = TapResult.Progressed;
-
-            if (newScale >= Balance.PortionsPerDrop)
+            if (!automatic && charge >= Balance.FullCharge)
             {
-                newScale -= Balance.PortionsPerDrop;
-                state.SetScale(element, newScale);
-                GainDrop(state, element);
-                result = TapResult.DropGained;
+                state.SetScale(element, 0);
+                GrantEggs(state, DropKey.Pure(element), 1);
+                return TapResult.DropGained;
             }
-            state.SetScale(element, newScale);
-
-            // Мини-событие «Верная последовательность».
-            var ev = state.SequenceEvent;
-            if (ev != null && ev.Pattern.Count > 0)
-            {
-                if (ev.Pattern[ev.Progress] == element)
-                {
-                    ev.Progress++;
-                    if (ev.Progress >= ev.Pattern.Count)
-                    {
-                        state.SequenceEvent = null;
-                        GainDrop(state, element);
-                        result = TapResult.SequenceCompleted;
-                    }
-                }
-                else
-                {
-                    int penalty = (int)(Balance.PortionsPerDrop * Balance.ScalePenaltyFraction);
-                    state.SetScale(element, Math.Max(0, state.GetScale(element) - penalty));
-                    state.SequenceEvent = null;
-                    result = TapResult.SequenceFailed;
-                }
-            }
-            return result;
+            state.SetScale(element, Math.Min(Balance.FullCharge, charge + gain));
+            return TapResult.Progressed;
         }
 
-        /// <summary>Тик мини-событий; true — событие запущено.</summary>
-        public bool TickMiniEvents(TapState state, float dt)
+        public static bool Combine(TapState state, Element first, Element second)
         {
-            if (state.SequenceEvent != null) return false;
-            state.MiniEventTimer += dt;
-            float interval = Balance.MiniEventIntervalSeconds / (1f + MetaLevel(MetaState.MiniEventFreq) * 0.2f);
-            if (state.MiniEventTimer < interval) return false;
-            state.MiniEventTimer = 0f;
+            if (first == second || !state.UnlockedElements.Contains(first) ||
+                !state.UnlockedElements.Contains(second) || state.GetScale(first) < Balance.FullCharge ||
+                state.GetScale(second) < Balance.FullCharge) return false;
 
-            if (_random.NextDouble() < Balance.BombChance)
-            {
-                // Бомба на случайной активной стихии.
-                var target = state.ActiveElements[_random.Next(state.ActiveElements.Count)];
-                if (!state.Bombs.Contains(target)) state.Bombs.Add(target);
-            }
-            else
-            {
-                // Паттерн 2-4 стихий из активных.
-                var ev = new SequenceEvent();
-                int len = 2 + _random.Next(3);
-                for (int i = 0; i < len; i++)
-                    ev.Pattern.Add(state.ActiveElements[_random.Next(state.ActiveElements.Count)]);
-                state.SequenceEvent = ev;
-            }
+            state.SetScale(first, 0);
+            state.SetScale(second, 0);
+            GrantEggs(state, DropKey.Of(first, second), 1);
             return true;
-        }
-
-        int TapGain(TapState state, Element element)
-        {
-            int activeCount = state.ActiveElements.Count;
-            float baseGain;
-            if (activeCount >= 2 && element == state.ActiveElements[0])
-                baseGain = Balance.SplitPrimary;
-            else if (activeCount >= 2)
-                baseGain = 1f - Balance.SplitPrimary;
-            else
-                baseGain = 1f;
-
-            float speedBonus = 1f + MetaLevel(MetaState.TapSpeed) * 0.15f;
-            int powerBonus = MetaLevel(MetaState.TapPower);
-            return Math.Max(1, (int)(baseGain * speedBonus / state.SlowdownFactor)) + powerBonus;
-        }
-
-        void GainDrop(TapState state, Element element)
-        {
-            DropKey resource;
-            if (state.ActiveElements.Count >= 2)
-            {
-                Element other = state.ActiveElements.First(e => e != element);
-                resource = _random.NextDouble() < HybridChance
-                    ? DropKey.Of(element, other)
-                    : DropKey.Pure(element);
-            }
-            else
-            {
-                resource = DropKey.Pure(element);
-            }
-
-            int cur = state.Drops.TryGetValue(resource, out var v) ? v : 0;
-            state.Drops[resource] = cur + 1;
-            state.TotalDrops++;
-            state.SlowdownFactor *= (1f + Balance.SlowdownPerDrop);
         }
     }
 
-    /// <summary>
-    /// Лестница тиров мержа (1..11). Тир результата жёстко задаёт тип узла:
-    /// 1–2 капли, 3/5/7/9/11 Чаммики, 4/6/8/10 яйца. Каждый Чаммик —
-    /// рождение вида, привязанного к комбинации стихий и тиру; вид не ротируется
-    /// по каталогу. Чаммик 11 тира — Легендарный предел: дальше не соединяется
-    /// и сразу уходит в коллекцию. Разные чистые Чаммики одного тира
-    /// смешиваются в гибридное яйцо (10 пар стихий).
-    /// </summary>
+    /// <summary>Лестница тиров и совместимость яиц и Чаммиков.</summary>
     public static class BirthLogic
     {
         /// <summary>Нечётные тиры 3..11 — Чаммики.</summary>
         public static bool IsChammikTier(int tier) => tier >= 3 && (tier & 1) == 1;
 
-        /// <summary>Чётные тиры 4..10 — яйца.</summary>
-        public static bool IsEggTier(int tier) => tier >= 4 && (tier & 1) == 0;
+        /// <summary>Тиры 1, 2 и чётные тиры от 4 — яйца для слияния.</summary>
+        public static bool IsEggTier(int tier) => tier <= 2 || (tier & 1) == 0;
 
         /// <summary>Узел нужного типа для тира лестницы.</summary>
         public static MergeNode NodeForTier(DropKey resource, int tier, int mergeCount)
@@ -367,7 +331,7 @@ namespace Faunaria.Core
         public static bool CanMerge(MergeNode a, MergeNode b)
         {
             if (a == null || b == null) return false;
-            if (a.Tier != b.Tier) return false;
+            if (a.Tier != b.Tier || a.NeedsHatching || b.NeedsHatching) return false;
             if (a.IsEgg != b.IsEgg || a.IsChammik != b.IsChammik) return false;
             if (a.IsEgg && a.EggLevel != b.EggLevel) return false;
             if (a.IsChammik && a.ChammikLevel != b.ChammikLevel) return false;
@@ -385,27 +349,10 @@ namespace Faunaria.Core
             return true;
         }
 
-        /// <summary>Вид строго определяется комбинацией и тиром; ротации по каталогу нет.</summary>
-        public static string ResolveSpecies(MergeNode node)
-        {
-            if (node == null || !node.IsChammik) return null;
-            string speciesId = ChammikCatalog.SpeciesId(node.Resource, node.Tier);
-            return ChammikCatalog.ById(speciesId) != null ? speciesId : null;
-        }
     }
 
-    /// <summary>Мерж-логика: 2 одинаковых узла = следующий тир лестницы 1..11.</summary>
     public class MergeLogic
     {
-        readonly Dictionary<string, int> _metaNodes;
-
-        public MergeLogic(System.Random random = null, Dictionary<string, int> metaNodes = null)
-        {
-            _metaNodes = metaNodes ?? new Dictionary<string, int>();
-        }
-
-        int MetaLevel(string key) => _metaNodes.TryGetValue(key, out var v) ? v : 0;
-
         /// <summary>
         /// Два узла одного тира и типа превращаются в узел тира +1. Тип
         /// результата задаётся лестницей: 1–2 капли, 3/5/7/9/11 Чаммики,
@@ -415,8 +362,8 @@ namespace Faunaria.Core
         /// </summary>
         public MergeNode Merge(MergeState state, int fromX, int fromY, int toX, int toY)
         {
-            if (state == null || fromX < 0 || fromX >= state.Width || fromY < 0 || fromY >= state.Height ||
-                toX < 0 || toX >= state.Width || toY < 0 || toY >= state.Height) return null;
+            if (state == null || !state.IsPlayable(fromX, fromY) || !state.IsPlayable(toX, toY))
+                return null;
 
             var from = state.Cell(fromX, fromY);
             var to = state.Cell(toX, toY);
@@ -427,8 +374,7 @@ namespace Faunaria.Core
             if (!(mixed ? BirthLogic.CanMix(from, to) : BirthLogic.CanMerge(from, to))) return null;
 
             int nextTier = from.Tier + 1;
-            int mergedCount = Math.Max(from.MergeCount, to.MergeCount) + 1
-                            + (mixed ? MetaLevel(MetaState.HybridMergeUp) : 0);
+            int mergedCount = Math.Max(from.MergeCount, to.MergeCount) + 1;
             DropKey resource = mixed ? DropKey.Of(from.Resource.Element, to.Resource.Element) : from.Resource;
 
             state.TotalMerges++;
@@ -441,20 +387,9 @@ namespace Faunaria.Core
         /// <summary>Выкладка капли (тир 1) на свободную клетку.</summary>
         public bool PlaceDrop(MergeState state, DropKey resource, int x, int y)
         {
-            if (state.Cell(x, y) != null) return false;
-            state.SetCell(x, y, new MergeNode(resource, 1, 1));
+            if (!state.IsPlayable(x, y) || state.Cell(x, y) != null) return false;
+            state.SetCell(x, y, BirthLogic.NodeForTier(resource, 1, 1));
             return true;
-        }
-    }
-
-    /// <summary>Сброс (prestige) с откатом сессионного прогресса.</summary>
-    public class ResetLogic
-    {
-        public int ComputePoints(int totalMerges, int chammikCount, int epicCount)
-        {
-            return totalMerges * Balance.ResetPointsPerMerge
-                 + chammikCount * Balance.ResetPointsPerChammik
-                 + epicCount * Balance.ResetPointsPerEpic;
         }
     }
 
@@ -496,6 +431,51 @@ namespace Faunaria.Core
                 else sp.Id = mapped;
             }
 
+            var field = progress.Merge;
+            if (progress.SaveVersion == 0)
+            {
+                bool hasRun = field.TotalMerges > 0 || field.Cells.Any(node => node != null);
+                if (hasRun)
+                    field.UnlockedCells = field.Width * field.Height;
+                else
+                    progress.Merge = field = new MergeState();
+
+                foreach (var element in progress.Tap.Scales.Keys.ToArray())
+                    progress.Tap.SetScale(element, Math.Max(0, Math.Min(49, progress.Tap.GetScale(element))) * Balance.ChargeUnitsPerPortion);
+
+                for (int y = 0; y < field.Height; y++)
+                    for (int x = 0; x < field.Width; x++)
+                    {
+                        var oldNode = field.Cell(x, y);
+                        if (oldNode == null || !BirthLogic.IsChammikTier(oldNode.Tier)) continue;
+                        var id = ChammikCatalog.SpeciesId(oldNode.Resource, oldNode.Tier);
+                        if (!progress.DiscoveredChammikIds.Contains(id)) continue;
+                        oldNode.SpeciesId = id;
+                        field.BestHatchedTier = Math.Max(field.BestHatchedTier, oldNode.Tier);
+                    }
+
+                int refund = 0;
+                foreach (string key in new[] { "mini_event_freq", "hybrid_chance_up", "offline_cap", "hybrid_merge_up", "threshold_minus" })
+                {
+                    int rank = progress.Meta.Level(key);
+                    if (rank == 0) continue;
+                    int rate = key == "offline_cap" ? 1 : 2;
+                    refund += rate * rank * (rank + 1) / 2;
+                    progress.Meta.Nodes.Remove(key);
+                }
+                foreach (var upgrade in MetaTree.Nodes)
+                {
+                    int rank = progress.Meta.Level(upgrade.Key);
+                    if (rank <= upgrade.MaxLevel) continue;
+                    int oldCost = upgrade.Key == MetaState.OfflineRate ? 1 : upgrade.CostPerLevel;
+                    refund += oldCost * (rank - upgrade.MaxLevel) * (rank + upgrade.MaxLevel + 1) / 2;
+                    progress.Meta.Nodes[upgrade.Key] = upgrade.MaxLevel;
+                }
+                progress.Meta.ResetPoints += refund;
+                progress.Meta.SpentPoints = Math.Max(0, progress.Meta.SpentPoints - refund);
+                progress.SaveVersion = 1;
+            }
+
             // В старой модели Чаммик мог оказаться на чётном тире, а капля — на тире 2.
             // Приводим тип узла к лестнице, сохраняя ресурс и счётчик слияний.
             for (int y = 0; y < progress.Merge.Height; y++)
@@ -506,6 +486,7 @@ namespace Faunaria.Core
                     var fixedNode = BirthLogic.NodeForTier(n.Resource, n.Tier, n.MergeCount);
                     if (fixedNode.IsChammik == n.IsChammik && fixedNode.IsEgg == n.IsEgg &&
                         fixedNode.ChammikLevel == n.ChammikLevel && fixedNode.EggLevel == n.EggLevel) continue;
+                    fixedNode.SpeciesId = n.SpeciesId;
                     progress.Merge.SetCell(x, y, fixedNode);
                 }
         }
