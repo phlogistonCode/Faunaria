@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Календарь">
+  <title>Календарь</title>
+  <defs>
+    <linearGradient id="g_calendar_bg" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#FFE6D2"/>
+      <stop offset="0.52" stop-color="#F8BE97"/>
+      <stop offset="1" stop-color="#E3905F"/>
+    </linearGradient>
+    <linearGradient id="g_calendar_gl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="g_calendar_shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8E5129" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#8E5129" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="g_calendar_blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+  </defs>
+
+  <!-- Внешняя мягкая тень (double shadow, слой 1) -->
+  <ellipse cx="64" cy="112" rx="40" ry="9" fill="url(#g_calendar_shadow)" filter="url(#g_calendar_blur)"/>
+
+  <!-- Пузырь-подложка: градиент + толстый контур 3.5px + внутренняя тень -->
+  <rect x="8" y="6" width="112" height="110" rx="34"
+        fill="url(#g_calendar_bg)" stroke="#8E5129" stroke-opacity="0.42" stroke-width="3.5"/>
+  <rect x="12.5" y="10.5" width="103" height="101" rx="29"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2.5"/>
+  <path d="M18 40 Q18 14 44 12 Q68 10 92 15 Q108 18 108 34 Q80 26 56 30 Q30 34 18 40 Z"
+        fill="url(#g_calendar_gl)" opacity="0.62"/>
+
+  <!-- Символ -->
+  <rect x="32" y="38" width="64" height="60" rx="10" fill="#F8BE97" stroke="#8E5129" stroke-width="3.2"/>
+  <rect x="36" y="42" width="56" height="52" rx="7" fill="#FFE6D2"/>
+  <path d="M36 58 H92" stroke="#8E5129" stroke-width="3.2"/>
+  <rect x="32" y="38" width="64" height="20" rx="10" fill="#E3905F" stroke="#8E5129" stroke-width="3"/>
+  <rect x="46" y="28" width="8" height="18" rx="4" fill="#8E5129"/>
+  <rect x="74" y="28" width="8" height="18" rx="4" fill="#8E5129"/>
+  <g fill="#E3905F"><circle cx="50" cy="72" r="4"/><circle cx="64" cy="72" r="4"/><circle cx="78" cy="72" r="4"/><circle cx="50" cy="85" r="4"/><circle cx="64" cy="85" r="4"/></g>
+
+  <!-- Нижняя внутренняя тень для объёма -->
+  <path d="M14 86 Q64 122 114 86 Q114 108 92 112 L36 112 Q14 108 14 86 Z"
+        fill="#8E5129" opacity="0.10"/>
+</svg>

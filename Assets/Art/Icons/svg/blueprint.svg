@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Чертёж">
+  <title>Чертёж</title>
+  <defs>
+    <linearGradient id="g_blueprint_bg" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#DCF3F7"/>
+      <stop offset="0.52" stop-color="#A4DCE8"/>
+      <stop offset="1" stop-color="#5FAFC4"/>
+    </linearGradient>
+    <linearGradient id="g_blueprint_gl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="g_blueprint_shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2B6A7A" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#2B6A7A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="g_blueprint_blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+  </defs>
+
+  <!-- Внешняя мягкая тень (double shadow, слой 1) -->
+  <ellipse cx="64" cy="112" rx="40" ry="9" fill="url(#g_blueprint_shadow)" filter="url(#g_blueprint_blur)"/>
+
+  <!-- Пузырь-подложка: градиент + толстый контур 3.5px + внутренняя тень -->
+  <rect x="8" y="6" width="112" height="110" rx="34"
+        fill="url(#g_blueprint_bg)" stroke="#2B6A7A" stroke-opacity="0.42" stroke-width="3.5"/>
+  <rect x="12.5" y="10.5" width="103" height="101" rx="29"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2.5"/>
+  <path d="M18 40 Q18 14 44 12 Q68 10 92 15 Q108 18 108 34 Q80 26 56 30 Q30 34 18 40 Z"
+        fill="url(#g_blueprint_gl)" opacity="0.62"/>
+
+  <!-- Символ -->
+  <rect x="34" y="30" width="60" height="68" rx="9" fill="#A4DCE8" stroke="#2B6A7A" stroke-width="3.2"/>
+  <rect x="41" y="37" width="46" height="54" rx="5" fill="#E6F7FA" opacity="0.9"/>
+  <g stroke="#5FAFC4" stroke-width="2.4">
+    <path d="M41 53 H87 M41 69 H87 M41 85 H87 M54 37 V91 M70 37 V91"/>
+  </g>
+  <rect x="46" y="42" width="14" height="14" rx="3" fill="#79C4D8" stroke="#2B6A7A" stroke-width="2.2"/>
+  <rect x="70" y="58" width="14" height="14" rx="3" fill="#79C4D8" stroke="#2B6A7A" stroke-width="2.2"/>
+  <path d="M41 37 H87" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2.5"/>
+
+  <!-- Нижняя внутренняя тень для объёма -->
+  <path d="M14 86 Q64 122 114 86 Q114 108 92 112 L36 112 Q14 108 14 86 Z"
+        fill="#2B6A7A" opacity="0.10"/>
+</svg>

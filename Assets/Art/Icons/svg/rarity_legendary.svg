@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Легендарный">
+  <title>Легендарный</title>
+  <defs>
+    <linearGradient id="g_rarity_legendary_bg" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#FFE7B8"/>
+      <stop offset="0.52" stop-color="#F6C779"/>
+      <stop offset="1" stop-color="#D89A3E"/>
+    </linearGradient>
+    <linearGradient id="g_rarity_legendary_gl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="g_rarity_legendary_shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8A5620" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#8A5620" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="g_rarity_legendary_blur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+  </defs>
+
+  <!-- Внешняя мягкая тень (double shadow, слой 1) -->
+  <ellipse cx="64" cy="112" rx="40" ry="9" fill="url(#g_rarity_legendary_shadow)" filter="url(#g_rarity_legendary_blur)"/>
+
+  <!-- Пузырь-подложка: градиент + толстый контур 3.5px + внутренняя тень -->
+  <rect x="8" y="6" width="112" height="110" rx="34"
+        fill="url(#g_rarity_legendary_bg)" stroke="#8A5620" stroke-opacity="0.42" stroke-width="3.5"/>
+  <rect x="12.5" y="10.5" width="103" height="101" rx="29"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2.5"/>
+  <path d="M18 40 Q18 14 44 12 Q68 10 92 15 Q108 18 108 34 Q80 26 56 30 Q30 34 18 40 Z"
+        fill="url(#g_rarity_legendary_gl)" opacity="0.62"/>
+
+  <!-- Символ -->
+  <ellipse cx="64" cy="84" rx="30" ry="12" fill="#D89A3E" stroke="#8A5620" stroke-width="3"/>
+  <ellipse cx="64" cy="81" rx="26" ry="9" fill="#FFE7B8" opacity="0.85"/>
+  <path d="M34.0 44 L43.0 56 L34.0 76 L25.0 56 Z" fill="#FFE7B8" stroke="#8A5620" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M34.0 46 L40.0 56 L34.0 62 Z" fill="#FFFFFF" opacity="0.7"/>
+  <path d="M49.0 44 L58.0 56 L49.0 76 L40.0 56 Z" fill="#FFE7B8" stroke="#8A5620" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M49.0 46 L55.0 56 L49.0 62 Z" fill="#FFFFFF" opacity="0.7"/>
+  <path d="M64.0 44 L73.0 56 L64.0 76 L55.0 56 Z" fill="#FFE7B8" stroke="#8A5620" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M64.0 46 L70.0 56 L64.0 62 Z" fill="#FFFFFF" opacity="0.7"/>
+  <path d="M79.0 44 L88.0 56 L79.0 76 L70.0 56 Z" fill="#FFE7B8" stroke="#8A5620" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M79.0 46 L85.0 56 L79.0 62 Z" fill="#FFFFFF" opacity="0.7"/>
+  <path d="M94.0 44 L103.0 56 L94.0 76 L85.0 56 Z" fill="#FFE7B8" stroke="#8A5620" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M94.0 46 L100.0 56 L94.0 62 Z" fill="#FFFFFF" opacity="0.7"/>
+  <circle cx="44" cy="42" r="3.5" fill="#FFFFFF" opacity="0.8"/>
+  <circle cx="88" cy="52" r="2.8" fill="#FFFFFF" opacity="0.7"/>
+
+  <!-- Нижняя внутренняя тень для объёма -->
+  <path d="M14 86 Q64 122 114 86 Q114 108 92 112 L36 112 Q14 108 14 86 Z"
+        fill="#8A5620" opacity="0.10"/>
+</svg>
