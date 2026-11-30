@@ -30,7 +30,8 @@ namespace Faunaria.Editor
             _ => new("Rose", "Wine", "Gold")
         };
 
-        static bool HasCatalogModel(AlbumToy toy) => !toy.IsTutorialToy && !toy.ModelKey.StartsWith("mini-", StringComparison.Ordinal);
+        static bool HasCatalogModel(AlbumToy toy) => !toy.IsTutorialToy && !toy.ModelKey.StartsWith("mini-", StringComparison.Ordinal)
+            && BespokeAssembly.For(toy.ModelKey) == null;
 
         [MenuItem("Collectorria/Generate collection assembly models")]
         public static void BuildAssemblyCatalog()

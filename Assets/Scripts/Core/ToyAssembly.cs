@@ -153,6 +153,20 @@ namespace Faunaria.Core
             return Math.Min(fitted, 2);
         }
 
+        public static int RestoreBespokeProgress(BespokeAssembly design, int fitted)
+        {
+            fitted = Math.Min(2, fitted);
+            // Keep the longest prefix whose parts existed and were seated in the previous recipe.
+            return design.Key switch
+            {
+                "lanterns-03" or "riverpost-04" => fitted,
+                "riverpost-03" => fitted == 2 ? 3 : fitted,
+                "riverpost-02" or "garden-03" => fitted == 2 ? 1 : 0,
+                "lanterns-01" or "garden-02" => fitted == 2 ? 2 : 0,
+                _ => 0
+            };
+        }
+
         public static int SpatialProfile(AlbumToy toy) => toy.IsTutorialToy ? 10 + toy.Series * 3 + toy.Slot : toy.Slot;
 
         static readonly string[][] TutorialParts =

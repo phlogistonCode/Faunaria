@@ -123,6 +123,7 @@ namespace Faunaria.Editor
             for (int i = 0; i < designs.Length; i++)
             {
                 string key = $"{series}-{i + firstSlot:D2}";
+                if (Faunaria.Core.BespokeAssembly.For(key) != null) continue;
                 _meshPath = Data + "/Meshes/" + key + ".asset";
                 if (AssetDatabase.LoadMainAssetAtPath(_meshPath) == null)
                     AssetDatabase.CreateAsset(new Mesh { name = key }, _meshPath);

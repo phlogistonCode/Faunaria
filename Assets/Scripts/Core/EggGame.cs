@@ -151,7 +151,7 @@ namespace Faunaria.Core
                 if (Progress.AssemblyRecipeVersion < 3 && ToyAssembly.TryMechanism(Progress.PendingToy, out _))
                     Progress.PendingUnwrapProgress = ToyAssembly.RestoreMechanismProgress(Progress.PendingToy, Progress.PendingUnwrapProgress);
                 if (Progress.AssemblyRecipeVersion < 4 && BespokeAssembly.For(EggAlbum.Toys[Progress.PendingToy].ModelKey) is { } design)
-                    Progress.PendingUnwrapProgress = design.Parts.Length == 2 ? Mathf.Min(Progress.PendingUnwrapProgress, 2) : 0;
+                    Progress.PendingUnwrapProgress = ToyAssembly.RestoreBespokeProgress(design, Progress.PendingUnwrapProgress);
                 Progress.PendingUnwrapProgress = Mathf.Clamp(Progress.PendingUnwrapProgress, 0,
                     ToyAssembly.StepsFor(Progress.PendingToy, Progress.PendingUltra) - 1);
             }

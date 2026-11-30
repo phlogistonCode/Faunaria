@@ -97,8 +97,11 @@ namespace Faunaria.Editor
             var rail = Node(body, "Lens rail");
             for (int side = -1; side <= 1; side += 2)
                 Rod(rail, "Guide rod", Honey, V(-.16f,-.175f,side*.117f), V(.18f,-.175f,side*.117f), .042f);
+            var lens = glass.Find("Eight panes of amber glass");
+            foreach (var support in Children(glass))
+                if (support != lens) support.SetParent(body, true);
             Split(model, 1, V(0,.42f,0), Vector3.up, .235f, Children(cap));
-            Split(model, 2, V(0,-.17f,-.04f), V(0,.75f,-.65f), .19f, Children(glass));
+            Split(model, 2, V(0,-.17f,-.04f), V(0,.75f,-.65f), .19f, lens);
             var screen = Node(stage, "Projector", V(.47f,-.069f,.058f));
             Casting(screen, "Ivory optical target", Pearl, Vector3.zero,V(.43f,.39f,.045f));
             Orb(screen, "Projection half A", Amber, V(-.075f,0,-.03f),V(.082f,.17f,.012f),V(0,0,33));

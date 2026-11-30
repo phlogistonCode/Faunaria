@@ -7,6 +7,7 @@ namespace Faunaria.UI
     {
         SpatialPartPose[] _bespokePoses;
         BespokePuzzle _bespoke;
+        readonly AudioClip[] _assemblyNotes = new AudioClip[3];
 
         Vector2 BespokeStock(int part, int count)
         {
@@ -58,7 +59,15 @@ namespace Faunaria.UI
             if (!building)
             {
                 if (Event.current.type == EventType.Repaint)
+                {
                     _bespoke.Tick(Now);
+                    if (_bespoke.NextNote >= 0)
+                    {
+                        PlayAssemblyNote(_bespoke.NextNote);
+                        _bespoke.NextNote = -1;
+                    }
+                    if (_bespoke.TakeClick()) PlayWireSound("seat");
+                }
                 _toyPreview.PoseBespokeFinale(_bespoke);
                 if (ready) HandleBespokeFinale();
                 if (_bespoke.Complete && Now - _bespoke.CompletedAt > 1.27f)
@@ -121,7 +130,7 @@ namespace Faunaria.UI
                 BespokeFinale.Water => "◕   ◔   ●",
                 _ => "✷"
             };
-            Label(new Rect(19,118,123,28),index>=count?"Проверка ✓":"После сборки",14,Hex("76532D"),align:TextAnchor.MiddleLeft);
+            Label(new Rect(19,118,123,28),index>=count?"Проверка":"После сборки",14,Hex("76532D"),align:TextAnchor.MiddleLeft);
             Label(new Rect(144,116,249,30),finish,19,Ink);
             GUI.EndGroup();
             DrawPaperRoll(paper.x+2,paper.y-2,height+4);
@@ -229,6 +238,28 @@ namespace Faunaria.UI
                 ResetSpatialInput();
                 evt.Use();
             }
+        }
+
+        void PlayAssemblyNote(int note)
+        {
+            if (_wireAudio == null) _wireAudio = gameObject.AddComponent<AudioSource>();
+            if (_assemblyNotes[note] == null)
+            {
+                const int rate = 22050;
+                float frequency = note == 0 ? 523.25f : note == 1 ? 659.25f : 783.99f;
+                var samples = new float[(int)(rate * .32f)];
+                for (int i = 0; i < samples.Length; i++)
+                {
+                    float time = (float)i / rate;
+                    float phase = Mathf.PI * 2 * frequency * time;
+                    float envelope = Mathf.Min(1, time * 410) * Mathf.Exp(-time * 14);
+                    samples[i] = envelope * (Mathf.Sin(phase) + .22f * Mathf.Sin(phase * 2.76f));
+                }
+                var clip = AudioClip.Create("Music box note " + note, samples.Length, 1, rate, false);
+                clip.SetData(samples, 0);
+                _assemblyNotes[note] = clip;
+            }
+            _wireAudio.PlayOneShot(_assemblyNotes[note], .32f);
         }
     }
 }

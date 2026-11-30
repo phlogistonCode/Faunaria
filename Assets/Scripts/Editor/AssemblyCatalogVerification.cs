@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Faunaria.Core;
 using UnityEngine;
 
@@ -13,7 +14,9 @@ namespace Faunaria.Editor
             Type stageType = Type.GetType("Faunaria.UI.ToyPreviewStage, Assembly-CSharp", true);
             using var stage = (IDisposable)Activator.CreateInstance(stageType, true);
             var geometry = stageType.GetMethod("CheckCatalogGeometry");
+            var bespokeGeometry = stageType.GetMethod("VerifyBespoke");
             var guides = new List<string>();
+            var bespokeGuides = new List<string>();
             var actions = new HashSet<string>();
             int variants = 0;
             for (int id = 0; id < EggAlbum.Toys.Length; id++)
@@ -52,13 +55,48 @@ namespace Faunaria.Editor
                         throw new InvalidOperationException("Reward unavailable for " + key);
                     variants++;
                 }
+                if (BespokeAssembly.For(key) is { } design)
+                {
+                    string points = (string)bespokeGeometry.Invoke(stage, new object[] { design, ToyAssembly.SpatialProfile(toy), id });
+                    bespokeGuides.Add($"{key},{id},{points}");
+                    continue;
+                }
                 if (!described) continue;
                 int first = ToyAssembly.StepFor(id, false, 0).Part;
                 string guide = (string)geometry.Invoke(stage, new object[] { key, ToyAssembly.SpatialProfile(toy), first, id });
                 guides.Add($"{key},{id},{first},{mechanism.Operation},{guide}");
             }
             File.WriteAllLines(Path.Combine(Path.GetTempPath(), "collectorria-catalog-guides.csv"), guides);
+            File.WriteAllLines(Path.Combine(Path.GetTempPath(), "collectorria-bespoke-guides.csv"), bespokeGuides);
             Debug.Log($"COLLECTORRIA_CATALOG_VERIFIED {EggAlbum.Toys.Length} toys / {variants} recipes / {guides.Count * 2} sockets");
+            Debug.Log($"COLLECTORRIA_BESPOKE_VERIFIED {bespokeGuides.Count} playable finales");
+            VerifyThirdCollection();
+        }
+
+        static void VerifyThirdCollection()
+        {
+            var saved = new EggProgress
+            {
+                CampaignVersion = 2, EconomyVersion = 1, AlbumVersion = 2, EggChainMigrated = true,
+                Coins = 20, Stock = 4, TutorialMergedEgg = true
+            };
+            saved.Found.AddRange(EggAlbum.TutorialSeries[0].Toys);
+            var early = new EggGame(saved);
+            if (early.IsSeriesUnlocked(2) || early.UpgradeDiscovered(WorkshopUpgrade.BowlFour))
+                throw new InvalidOperationException("Third collection is open before finishing the second.");
+            saved.Found.AddRange(EggAlbum.TutorialSeries[1].Toys);
+            // An existing campaign can earn these collections without upgrades or a paid shift.
+            var game = new EggGame(saved);
+            bool chain = game.WorkshopUnlocked && game.IsSeriesUnlocked(2) &&
+                game.BuyUpgrade(WorkshopUpgrade.Gear) && game.BuyUpgrade(WorkshopUpgrade.PairClamp) &&
+                game.BuyUpgrade(WorkshopUpgrade.BowlFour) && game.BasketCapacity == 4 &&
+                game.DropBasketEgg() && game.DropBasketEgg() && game.MergeBasketEggs(0, 1) &&
+                game.DropBasketEgg() && game.DropBasketEgg() && game.MergeBasketEggs(1, 2) &&
+                game.MergeBasketEggs(0, 1);
+            if (!chain || !saved.Basket.SequenceEqual(new[] { 3 }) || !game.OpenBasketEgg(0) ||
+                EggGame.SeriesOf(saved.PendingToy) != 2)
+                throw new InvalidOperationException("Campaign cannot produce and open a third-grade egg.");
+            Debug.Log("COLLECTORRIA_THIRD_SERIES_VERIFIED grade 1 -> 2 -> 3");
         }
 
         public static void VerifyAndBuild()

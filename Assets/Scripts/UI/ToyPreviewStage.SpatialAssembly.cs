@@ -368,6 +368,8 @@ namespace Faunaria.UI
         {
             if (!_spatialVisible) return;
             _spatialVisible = false;
+            var play = _model.transform.Find("Play");
+            if (play != null) play.gameObject.SetActive(false);
             HideSpatialTask();
             _model.transform.rotation = Quaternion.identity;
             _spatialFixtures.gameObject.SetActive(false);
